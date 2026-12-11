@@ -134,7 +134,7 @@ The obvious worry is that removing every float hurts the model. It barely does: 
 | fp16 | 20.9549 | 20.9552 | 31.5696 |
 | int8 (DetLLM) | **20.7170** | **20.7170** | 31.6966 |
 
-Speed is a different story. The fp16 baseline runs on heavily optimized kernels like cuBLAS and FlashAttention. Integer inference has almost nothing: PyTorch ships an int8 matmul and that's it, so softmax, RMSNorm, SwiGLU, and attention had to be hand-built out of small integer ops. After fusing the integer ops, adding CUDA graphs, and writing a fused Triton attention kernel, decode went from 0.8 tokens per second to 106.
+Speed took more work. The fp16 baseline runs on heavily optimized kernels like cuBLAS and FlashAttention. Integer inference has almost nothing: PyTorch ships an int8 matmul and that's it, so softmax, RMSNorm, SwiGLU, and attention had to be hand-built out of small integer ops. After fusing the integer ops, adding CUDA graphs, and writing a fused Triton attention kernel, decode went from 0.8 tokens per second to 106.
 
 | decode tok/s | fp16 eager[^fp16] | int8 eager | int8 compiled | int8 final |
 |---|---|---|---|---|
