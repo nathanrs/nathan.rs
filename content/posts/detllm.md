@@ -121,13 +121,13 @@ That cushion is unusually generous. Most steps are much closer: 45 of the 512 ha
 >
 > **M1 Pro:** The first line *is* "Shall I compare thee to a summer's day?"…
 
-Every generated token is another chance for a near tie, so the longer the generation, the more likely it forks. Float nondeterminism is usually latent, not absent.
+Every generated token is another chance for a near tie, so the longer the generation, the more likely it forks.
 
 
 
 ## Perplexity and speed
 
-The obvious worry is that removing every float hurts the model. It barely does: WikiText2 perplexity is 20.72 against 20.95 for fp16, and C4 is 0.4% worse.
+Accuracy holds up. WikiText2 perplexity is 20.72 against 20.95 for fp16, and C4 is 0.4% worse.
 
 | | WikiText2 (A100) | WikiText2 (H100) | C4 |
 |---|---|---|---|
