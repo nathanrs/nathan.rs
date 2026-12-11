@@ -783,14 +783,9 @@ function marginAnim(canvas) {
 
 const HERO_DATA = new URL("./detllm-hero.json", import.meta.url);
 
-// timeline segments: [fromStep, toStep, steps per second] or [step, step, holdMs]
-function heroTimeline(fork) {
+function heroTimeline() {
   const segs = [
-    { a: 0, b: 40, rate: 6 },
-    { a: 40, b: fork - 9, rate: 70, ff: true },
-    { a: fork - 9, b: fork, rate: 3 },
-    { a: fork, b: fork, hold: 5200, forkHold: true },
-    { a: fork, b: 511, rate: 36, ff: true },
+    { a: 0, b: 511, rate: 24 },
     { a: 511, b: 511, hold: 4200, end: true },
   ];
   let t = 0;
@@ -855,7 +850,7 @@ function hero(canvas) {
       const C = colors();
       if (!D) return;
       const fork = D.fork.step;
-      const tl = heroTimeline(fork);
+      const tl = heroTimeline();
 
       const narrow = W < 600;
       const pw = narrow ? W : (W - 28) / 2;
@@ -873,7 +868,7 @@ function hero(canvas) {
         }
       }
       if (!hovRow) clock += dt;
-      const { seg, step } = reduce ? { seg: tl.segs[3], step: fork } : heroAt(tl, clock);
+      const { seg, step } = reduce ? { seg: tl.segs[1], step: 511 } : heroAt(tl, clock);
       const k = Math.min(1, dt / 70) || 1;
 
       layout = [];
@@ -965,23 +960,12 @@ function hero(canvas) {
             ctx.beginPath();
             ctx.arc(dx, dy, 1.9, 0, Math.PI * 2);
             ctx.fill();
-            // the tie: the M1 Pro's argmax is this row instead of row 0
-            if (isFp && i === D.fork.run && step === fork && runs[i].pick[fork] === r) {
-              ctx.strokeStyle = C.fg;
-              ctx.lineWidth = 1.2;
-              ctx.beginPath();
-              ctx.arc(dx, dy, 5, 0, Math.PI * 2);
-              ctx.stroke();
-            }
           }
         }
 
         // ticker: generated text so far, current token highlighted
         const ty = rowsY + 8 * ROWH + GAP + TICK / 2;
-        const toks = src.toks;
-        const showFork = isFp && step === fork && seg.forkHold;
-        drawTicker(ctx, D, toks, step, P.x, ty - (showFork ? 8 : 0), pw, side, C, showFork ? "A100" : null);
-        if (showFork) drawTicker(ctx, D, toks.slice(0, fork).concat(D.fork.toks), fork, P.x, ty + 8, pw, side, C, "M1 Pro");
+        drawTicker(ctx, D, src.toks, step, P.x, ty, pw, side, C);
       }
 
       // footer
@@ -992,12 +976,8 @@ function hero(canvas) {
       if (seg.end) {
         label(ctx, `${D.fp.unique_hashes} runs, ${D.fp.unique_hashes} different logit hashes`, fp.x, narrow ? fp.y + panelH + 6 : fy, rgb(HOT), SB);
         label(ctx, `9 runs, 1 hash: ${D.int.hash}`, ip.x, fy, rgb(COOL), SB);
-      } else if (seg.forkHold || reduce) {
-        const tie = D.vocab[D.fork.toks[0]];
-        label(ctx, `step ${fork}: M1 Pro ties, picks "${tie.trim()}"`, fp.x, narrow ? fp.y + panelH + 6 : fy, C.fg, SB);
-        label(ctx, `step ${fork}: all 9 identical`, ip.x, fy, rgb(COOL), SB);
       } else {
-        const txt = `step ${step}${seg.ff ? "  ▸▸" : ""}`;
+        const txt = `step ${step}`;
         label(ctx, txt, fp.x, narrow ? fp.y + panelH + 6 : fy, C.mute, SANS);
         label(ctx, "identical to the bit", ip.x, fy, rgb(COOL), SANS);
         if (step > fork) {
@@ -1013,12 +993,8 @@ function hero(canvas) {
   );
 }
 
-function drawTicker(ctx, D, toks, step, x, y, w, side, C, tag) {
-  let lx = x;
-  if (tag) {
-    label(ctx, tag, x, y, C.mute, "10.5px ui-sans-serif, system-ui, sans-serif");
-    lx = x + 46;
-  }
+function drawTicker(ctx, D, toks, step, x, y, w, side, C) {
+  const lx = x;
   ctx.font = MONO_S;
   const avail = x + w - lx;
   const cur = (D.vocab[toks[step]] || "").replace(/\n/g, "↵");

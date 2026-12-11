@@ -1,5 +1,5 @@
 ---
-title: "Eliminating Nondeterminism in LLM Inference with Integer-Only Arithmetic"
+title: "Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic"
 date: 2026-11-12T11:06:41-08:00
 tags: ["Systems & Performance"]
 featured: true
@@ -16,7 +16,9 @@ Their fix was to pin the order: rewrite the kernels so that a given GPU always a
 
 I always wondered, *what if we just didn't use floats?* Integer addition is exact, so the order can't matter. If every operation in the model used integers, the output should be bit-identical everywhere: any batch size, any GPU, any CPU, any vendor.
 
-Eventually I found time to work on this during a SpaceXAI hackathon. The project, [DetLLM](https://github.com/nathanrs/detllm), worked well enough to become a paper at two NeurIPS 2026 workshops.[^paper] In this post I'll walk through why LLM inference is nondeterministic, why integers fix it, and how to run every part of an LLM (matmuls, softmax, normalization, rotary embeddings) without a single floating-point operation.
+Eventually I found time to build [DetLLM](https://github.com/nathanrs/detllm) during a SpaceXAI hackathon. In this post I'll walk through why LLM inference is nondeterministic, why integers fix it, and how to run every part of an LLM (matmuls, softmax, normalization, rotary embeddings) without a single floating-point operation.
+
+> *This work was presented at the [ML for Systems](https://openreview.net/forum?id=qZ9aVMCui6) and [On-Device Intelligence](https://openreview.net/forum?id=yCJPh9NkW1) workshops at NeurIPS 2026. Read the paper [here](https://openreview.net/forum?id=qZ9aVMCui6).*
 
 The animation above is the whole result. The same prompt runs in nine configurations across three machines; the fp16 runs drift apart from the first token, and at step 457 one of them forks onto different text. The integer runs never move.
 
@@ -154,27 +156,25 @@ The guarantee is tied to one prepared artifact, since the float-to-int conversio
 Please cite this work as:
 
 ```
-Barry, Nathan. "Eliminating Nondeterminism in LLM Inference with Integer-Only Arithmetic".
-nathan.rs (Nov 2026). https://nathan.rs/posts/detllm.
+Barry, Nathan. "Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic".
+NeurIPS 2026 Workshop on ML for Systems. https://openreview.net/forum?id=qZ9aVMCui6
 ```
 
 Or use the BibTex citation:
 
 ```
-@article{barry2026detllm,
-  title   = "Eliminating Nondeterminism in LLM Inference with Integer-Only Arithmetic",
-  author  = "Barry, Nathan",
-  journal = "nathan.rs",
-  year    = "2026",
-  month   = "Nov",
-  url     = "https://nathan.rs/posts/detllm"
+@inproceedings{barry2026detllm,
+  title     = "Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic",
+  author    = "Barry, Nathan",
+  booktitle = "NeurIPS 2026 Workshop on ML for Systems",
+  year      = "2026",
+  url       = "https://openreview.net/forum?id=qZ9aVMCui6"
 }
 ```
 
 
 
 [^tm]: Horace He et al., [*Defeating Nondeterminism in LLM Inference*](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), Thinking Machines Lab, 2025. The first half of this post leans heavily on their diagnosis, which is the clearest explanation of the problem I have read.
-[^paper]: The workshop paper is *Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic*, at the ML for Systems and On-Device Intelligence workshops at NeurIPS 2026. The post follows the paper's structure but spends more time on the "why" and less on the engineering appendices.
 [^contrived]: The magnitudes are contrived so the rounding is visible in eight adds instead of eight million. $2^{24}$ is where fp32 runs out of integer precision, so $2^{24} + 1$ rounds back to $2^{24}$. Every partial sum shown is a genuine `Math.fround` result; nothing is faked.
 [^tm-axes]: Thinking Machines work through the attention case in detail: a KV cache of 80 tokens plus 48 new ones gets reduced in five blocks of 32, while the same 128 tokens processed at once get reduced in four, which changes the order.
 [^tm-rl]: The same post shows why this matters beyond reproducibility: with a bitwise-identical sampler and trainer, RL becomes truly on-policy, and the KL divergence between the two drops to exactly zero.
