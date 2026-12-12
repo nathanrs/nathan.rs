@@ -15,6 +15,7 @@ Aug 2026 - Present | **CEO and Co-Founder** at **[Tacit Research](https://tacitr
 
 Previously |
 --- | ---
+Dec 2026 | Presented [Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic](https://openreview.net/forum?id=qZ9aVMCui6) at the ML for Systems and On-Device Intelligence workshops at [NeurIPS 2026](https://neurips.cc/Conferences/2026)
 May 2026 - Aug 2026 | A **Research Engineer** at **[Zed](https://zed.dev/)**, working on post-training code autocomplete models (and other stuff)
 May 2026 | Finished my Master's of Science in CS @ UT Austin
 Aug 2025 - May 2026 | A **Graduate Researcher** at UT Austin, working on <a href="/thesis.pdf">inference optimization for diffusion language models</a> (and other stuff)
