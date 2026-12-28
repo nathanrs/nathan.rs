@@ -40,7 +40,10 @@
                     {{ partial "docs/writing-list.html" (first 6 $posts) }}
                 </section>
 
-                {{ range .Site.Taxonomies.tags.ByCount }}
+                {{ $tags := .Site.Taxonomies.tags.ByCount }}
+                {{ $misc := where $tags "Page.Title" "Miscellaneous" }}
+                {{ $topics := where $tags "Page.Title" "ne" "Miscellaneous" }}
+                {{ range $topics | append $misc }}
                 <section class="writing-block">
                     <h3>{{ .Page.Title }}</h3>
                     {{ partial "docs/writing-list.html" (sort .Pages "Date"

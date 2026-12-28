@@ -1,8 +1,7 @@
 ---
 title: "Diffuji: an AI instant camera that prints on receipt paper"
 date: 2026-02-15T15:16:42-08:00
-tags:
-  - "Redirect"
+tags: ["Programming"]
 layout: "redirect"
 redirect_url: "https://diffuji.nathan.rs"
 ---
