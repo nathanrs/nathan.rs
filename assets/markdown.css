@@ -1,9 +1,6 @@
-@import "variables";
-
 .markdown {
     line-height: 1.6;
 
-    // remove padding at the beginning of page
     > :first-child {
         margin-top: 0;
     }
@@ -17,7 +14,7 @@
         font-weight: inherit;
         line-height: 1;
         margin-top: 1.5em;
-        margin-bottom: $padding-16;
+        margin-bottom: 1rem;
 
         a.anchor {
             opacity: 0;
@@ -85,20 +82,21 @@
         unicode-bidi: embed;
         padding: 0.125em 0.25em;
         background: var(--gray-100);
-        border: $padding-1 solid var(--gray-200);
+        border: 1px solid var(--gray-200);
         border-radius: var(--border-radius);
         font-size: var(--font-size-smaller);
     }
 
     pre {
-        padding: $padding-16;
+        padding: 1rem;
         background: var(--gray-100);
-        border: $padding-1 solid var(--gray-200);
+        border: 1px solid var(--gray-200);
         border-radius: var(--border-radius);
         overflow-x: auto;
 
         &:focus {
-            @include outline;
+            outline-style: auto;
+            outline-color: var(--color-link);
         }
 
         code {
@@ -114,10 +112,10 @@
     }
 
     blockquote {
-        margin: $padding-16 0;
-        padding: $padding-8 $padding-16 $padding-8 ($padding-16 - $padding-4); //to keep total left space 16dp
+        margin: 1rem 0;
+        padding: 0.5rem 1rem 0.5rem 0.75rem;
 
-        border-inline-start: $padding-4 solid var(--gray-200);
+        border-inline-start: 0.25rem solid var(--gray-200);
         border-radius: var(--border-radius);
 
         :first-child {
@@ -133,13 +131,13 @@
         display: block;
         border-spacing: 0;
         border-collapse: collapse;
-        margin-top: $padding-16;
-        margin-bottom: $padding-16;
+        margin-top: 1rem;
+        margin-bottom: 1rem;
 
         tr th,
         tr td {
-            padding: $padding-8 $padding-16;
-            border: $padding-1 solid var(--gray-200);
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--gray-200);
             text-align: start;
         }
 
@@ -149,7 +147,7 @@
     }
 
     hr {
-        height: $padding-1;
+        height: 1px;
         border: none;
         background: var(--gray-200);
     }
@@ -163,23 +161,22 @@
     dl {
         dt {
             font-weight: bolder;
-            margin-top: $padding-16;
+            margin-top: 1rem;
         }
 
         dd {
             margin-inline-start: 0;
-            margin-bottom: $padding-16;
+            margin-bottom: 1rem;
         }
     }
 
-    // Special case for highlighted code with line numbers
     .highlight {
         direction: ltr;
         unicode-bidi: embed;
         border-radius: var(--border-radius);
 
         table tbody {
-            border: $padding-1 solid var(--gray-200);
+            border: 1px solid var(--gray-200);
         }
 
         table tr {
@@ -204,22 +201,22 @@
     }
 
     details {
-        padding: $padding-16;
-        margin: $padding-16 0;
-        border: $padding-1 solid var(--gray-200);
+        padding: 1rem;
+        margin: 1rem 0;
+        border: 1px solid var(--gray-200);
         border-radius: var(--border-radius);
 
         summary {
             line-height: 1;
-            padding: $padding-16;
-            margin: -$padding-16;
+            padding: 1rem;
+            margin: -1rem;
             cursor: pointer;
             list-style: none;
 
             &::before {
                 content: "›";
                 display: inline-block;
-                margin-inline-end: $padding-8;
+                margin-inline-end: 0.5rem;
                 transition: transform 0.1s ease-in-out;
             }
         }
@@ -234,21 +231,26 @@
     }
 
     figure {
-        margin: $padding-16 0 ($padding-16 * 1.5);
+        margin: 1rem 0 1.5rem;
 
         figcaption {
-            @extend .markdown-inner;
-            margin-top: $padding-8;
+            margin-top: 0.5rem;
             color: var(--color-link);
             font-size: var(--font-size-smallest);
             line-height: 1.5;
             text-align: center;
+
+            > :first-child {
+                margin-top: 0;
+            }
+            > :last-child {
+                margin-bottom: 0;
+            }
         }
     }
 }
 
 .markdown-inner {
-    // Utility class to remove extra margin in nested markdown content
     > :first-child {
         margin-top: 0;
     }

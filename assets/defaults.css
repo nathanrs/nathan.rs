@@ -1,0 +1,21 @@
+:root {
+    --page-top: 4rem;
+
+    @media (max-width: 50rem) {
+        --page-top: 0;
+    }
+
+    --font-size: 17px;
+    --font-size-smaller: 0.875rem;
+    --font-size-smallest: 0.75rem;
+
+    --body-font-weight: 400;
+    --body-background: white;
+    --body-font-color: black;
+
+    --border-radius: 0.25rem;
+
+    @media (max-width: 600px) {
+        --font-size: 15px;
+    }
+}

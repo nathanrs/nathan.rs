@@ -11,22 +11,14 @@ https://github.com/alex-shpak/hugo-book
 <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#343a40">
 <meta name="color-scheme" content="light dark">
 
-{{- with .Page.Params.BookHref -}}
-  <meta http-equiv="Refresh" content="0; url='{{ . }}'" />
-{{- end -}}
-
 {{ partial "opengraph.html" . }}
-{{/* Uncomment if you want Schema.org meta tags
-{{ partial "schema.html" . }}
-*/}}
 
-<title>{{ partial "docs/html-head-title" . }}</title>
-{{ partial "docs/html-head-favicon" . }}
+<title>{{ partial "docs/title" . }}</title>
+<link rel="icon" href="{{ "favicon.png" | relURL }}">
 
 <link rel="canonical" href="{{ .Permalink }}">
 
-<!-- Theme stylesheet, you can customize scss by creating `assets/custom.scss` in your website -->
-{{- $styles := resources.Get "book.scss" | resources.ExecuteAsTemplate "book.scss" . | css.Sass | resources.Minify | resources.Fingerprint }}
+{{- $styles := resources.Get "book.css" | css.Build (dict "minify" true "target" (slice "chrome115" "firefox116" "ios16.4" "safari16.4")) | resources.Fingerprint }}
 <link rel="stylesheet" href="{{ $styles.RelPermalink }}" {{ template "integrity" $styles }}>
 
 <!-- KaTeX: loaded on all post pages; auto-renders math in the body.

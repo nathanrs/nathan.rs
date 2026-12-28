@@ -1,9 +1,5 @@
 .flex {
   display: flex;
-
-  &.gap {
-    gap: $padding-16;
-  }
 }
 
 .flex-wrap {
@@ -24,17 +20,4 @@
 
 .text-center {
   text-align: center;
-}
-
-.text-small {
-  font-size: .875em;
-}
-
-.hidden {
-  display: none;
-}
-
-@mixin outline {
-  outline-style: auto;
-  outline-color: var(--color-link);
 }

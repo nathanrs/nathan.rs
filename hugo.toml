@@ -1,15 +1,8 @@
-# hugo server --minify --themesDir ../..
-
-# for maximum cleanups and rebuilds, run where you checked out the repository
-# hugo server --printPathWarnings --disableFastRender --cleanDestinationDir=true --logLevel=debug \
-# --gc -M -s exampleSite --themesDir ../.. -b http://127.0.0.1/
-
 baseURL = 'https://nathan.rs/'
 title = 'nathan.rs'
 
 copyright = '© 2025 Nathan Barry'
 
-# Book configuration
 disablePathToLower = true
 enableGitInfo = true
 
@@ -25,7 +18,6 @@ disableKinds = ["section"]
   [cascade.target]
     kind = "{taxonomy,term}"
 
-# Taxonomy configuration
 [taxonomies]
   tag = "tags"
 
@@ -51,46 +43,8 @@ disableKinds = ["section"]
   noClasses = false
 
 [params]
-  # Open Graph
   description = "This is the website of Nathan Barry"
-  title = 'nathan.rs'
-
-  # (Optional, default light) Sets color theme: light, dark or auto.
-  # Theme 'auto' switches between dark and light modes based on browser/os preferences
-  BookTheme = 'light'
-
-  # (Optional, default favicon.png) Set the path to a favicon file.
-  # If the favicon is /static/favicon.png then the path would be favicon.png
-  # BookFavicon = 'favicon.png'
-
-  # (Optional, default docs) Specify root page to render child pages as menu.
-  # Page is resoled by .GetPage function: https://gohugo.io/functions/getpage/
-  # For backward compatibility you can set '*' to render all sections to menu. Acts same as '/'
-  BookSection = 'posts'
-
-  # Uncomment and set your repo if you want git commit/edit links
-  BookRepo = 'https://github.com/nathanrs/nathan.rs'
-  BookLastChangeLink = '{{ .Site.Params.BookRepo }}/commit/{{ .GitInfo.Hash }}'
-  BookEditLink = '{{ .Site.Params.BookRepo }}/edit/main/{{ .Path }}'
-
-  # (Optional, default 'January 2, 2006') Configure the date format used on the pages
-  # - In git information
-  # - In blog posts
-  # https://gohugo.io/functions/time/format/
   BookDateFormat = 'January 2, 2006'
 
-  # Search is disabled — the search UI lived in the removed sidebar menu.
-  BookSearch = false
-
-  # (Optional, default true) Enables comments template on pages
-  # By default partials/docs/comments.html includes Disqus template
-  # See https://gohugo.io/content-management/comments/#configure-disqus
-  # Can be overwritten by same param in page frontmatter
-  BookComments = false
-
-  # /!\ This is an experimental feature, might be removed or changed at any time
-  # (Optional, experimental, default false) Enables portable links and link checks in markdown pages.
-  # Portable links meant to work with text editors and let you write markdown without {{< relref >}} shortcode
-  # Hugo Book will print warning or error if page referenced in markdown does not exists.
-  # Possible values are false | 'warning' | 'error'
+  # What a broken link or image path in a post does to the build: false, 'warning' or 'error'
   BookPortableLinks = 'warning'

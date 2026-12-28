@@ -1,20 +1,15 @@
-/*
-  You can add custom styles here.
-  It could be plugins:
-    @import "plugins/numbered";
-    @import "plugins/scrollbars";
-  Or custom styles:
-    body { background: white; }
-  Or even theme mixins:
-    @mixin theme-light {
-      --body-background: white;
-      --body-font-color: black;
-      ...
-    }
-*/
-
 html.light-mode {
-    @include theme-light;
+    --body-background: white;
+    --body-font-color: #2c2724;
+
+    --color-link: #656565;
+    --color-visited-link: #656565;
+
+    --icon-filter: none;
+
+    --gray-100: #f9f9f9;
+    --gray-200: #ece9e4;
+    --gray-500: #b0aba5;
 
     .chroma,
     .bg {
@@ -23,7 +18,18 @@ html.light-mode {
 }
 
 html:not(.light-mode) {
-    @include theme-dark;
+    --body-background: #141414;
+
+    --body-font-color: #f0f0f0;
+
+    --color-link: #a8a8a8;
+    --color-visited-link: #a8a8a8;
+
+    --icon-filter: brightness(0) invert(1) brightness(0.8);
+
+    --gray-100: #1a1a1a;
+    --gray-200: #2e2e2e;
+    --gray-500: #666666;
 }
 
 .theme-toggle {
@@ -56,7 +62,7 @@ html:not(.light-mode) {
     width: 100%;
     max-width: 8rem;
     height: auto;
-    margin: 0 auto $padding-16 * 2;
+    margin: 0 auto 2rem;
     filter: var(--icon-filter);
 }
 
@@ -64,7 +70,6 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     filter: invert(0.92);
 }
 
-// Make KaTeX responsive on mobile
 .katex-display {
     overflow-x: auto;
     overflow-y: hidden;
@@ -87,10 +92,10 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        gap: $padding-16;
+        gap: 1rem;
         max-width: 92rem;
         margin: 0 auto;
-        padding: $padding-16 clamp(#{$padding-16}, 4vw, #{$padding-16 * 2});
+        padding: 1rem clamp(1rem, 4vw, 2rem);
         font-size: var(--font-size-smaller);
     }
 
@@ -105,7 +110,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         display: flex;
         align-items: center;
         justify-content: flex-end;
-        gap: clamp(#{$padding-8}, 2vw, #{$padding-16 * 1.5});
+        gap: clamp(0.5rem, 2vw, 1.5rem);
         flex-wrap: wrap;
 
         a {
@@ -118,7 +123,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         max-width: 70rem;
         margin: 0 auto;
         padding: clamp(3rem, 7vw, 6rem)
-            clamp(#{$padding-16}, 5vw, #{$padding-16 * 2})
+            clamp(1rem, 5vw, 2rem)
             clamp(4rem, 8vw, 7rem);
     }
 
@@ -140,24 +145,22 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         min-width: 0;
     }
 
-    // Lead paragraph on the home page (the bare intro line above the index).
     .site-home-main > p {
         max-width: 42rem;
-        margin: 0 auto ($padding-16 * 1.5);
+        margin: 0 auto 1.5rem;
         text-align: center;
     }
 
     .site-writing-index {
-        margin-top: clamp(#{$padding-16}, 3vw, #{$padding-16 * 2});
+        margin-top: clamp(1rem, 3vw, 2rem);
     }
 
     .writing-search {
-        margin-bottom: clamp(#{$padding-16 * 3.5}, 6vw, #{$padding-16 * 6});
+        margin-bottom: clamp(3.5rem, 6vw, 6rem);
     }
 
     .writing-search-input {
-        // Normalize the native search-field rendering (fixes odd vertical
-        // text alignment in WebKit and the inconsistent box model).
+        /* WebKit misaligns text vertically in native search fields. */
         appearance: none;
         -webkit-appearance: none;
 
@@ -165,16 +168,14 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         width: 100%;
         max-width: 20rem;
         margin-inline: auto;
-        // Palatino's metrics leave more room above the glyphs than below,
-        // so text sits visually high in the box. Shift a little padding
-        // from the bottom to the top to optically centre it.
-        padding: calc(#{$padding-8} + 0.125rem) $padding-16 calc(#{$padding-8} - 0.125rem);
+        /* Palatino sits high in its line box, so equal padding looks off-center. */
+        padding: 0.625rem 1rem 0.375rem;
         font-family: inherit;
         font-size: var(--font-size-smaller);
         line-height: 1.4;
         color: var(--body-font-color);
         background: var(--body-background);
-        border: $padding-1 solid var(--gray-200);
+        border: 1px solid var(--gray-200);
         border-radius: var(--border-radius);
 
         &::placeholder {
@@ -187,7 +188,6 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         }
     }
 
-    // Search filtering toggles [hidden]; override .block-list li { display: grid }.
     .block-list > li[hidden],
     .writing-block[hidden] {
         display: none;
@@ -196,7 +196,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     .writing-blocks {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: clamp(#{$padding-16 * 1.5}, 4vw, #{$padding-16 * 3});
+        gap: clamp(1.5rem, 4vw, 3rem);
         align-items: start;
     }
 
@@ -204,9 +204,9 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         min-width: 0;
 
         h3 {
-            margin: 0 0 $padding-8;
-            padding-bottom: $padding-4;
-            border-bottom: $padding-1 solid var(--gray-200);
+            margin: 0 0 0.5rem;
+            padding-bottom: 0.25rem;
+            border-bottom: 1px solid var(--gray-200);
             color: var(--body-font-color);
             font-size: var(--font-size-smallest);
             letter-spacing: 0.08em;
@@ -219,18 +219,18 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
         padding: 0;
         margin: 0;
         display: grid;
-        gap: $padding-4;
+        gap: 0.25rem;
 
         li {
             display: grid;
             grid-template-columns: 2.75rem minmax(0, 1fr);
-            gap: $padding-8;
+            gap: 0.5rem;
             align-items: baseline;
-            padding: $padding-4 0;
+            padding: 0.25rem 0;
         }
 
         a {
-            text-decoration-thickness: $padding-1;
+            text-decoration-thickness: 1px;
         }
 
         .block-year {
@@ -243,7 +243,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     .site-footer {
         max-width: 42rem;
         margin: 0 auto;
-        padding: 0 $padding-16 $padding-16 * 3;
+        padding: 0 1rem 3rem;
     }
 }
 
@@ -255,7 +255,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     .post-masthead {
         max-width: 42rem;
         margin: 0 auto;
-        padding: clamp(3rem, 6vw, 5rem) $padding-16 clamp(1.5rem, 3vw, 2.5rem);
+        padding: clamp(3rem, 6vw, 5rem) 1rem clamp(1.5rem, 3vw, 2.5rem);
         text-align: center;
 
         h1 {
@@ -267,7 +267,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
 
     .post-description {
         max-width: 38rem;
-        margin: $padding-16 auto 0;
+        margin: 1rem auto 0;
         color: var(--color-link);
         font-size: clamp(1rem, 1.6vw, 1.15rem);
         line-height: 1.5;
@@ -276,9 +276,9 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     .post-byline {
         display: flex;
         justify-content: center;
-        gap: $padding-16;
+        gap: 1rem;
         flex-wrap: wrap;
-        margin-top: $padding-16 * 1.5;
+        margin-top: 1.5rem;
         color: var(--body-font-color);
         font-size: var(--font-size-smaller);
     }
@@ -321,31 +321,31 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
                 10rem,
                 15rem
             );
-        gap: clamp(#{$padding-16 * 1.5}, 4vw, #{$padding-16 * 3});
+        gap: clamp(1.5rem, 4vw, 3rem);
         align-items: start;
         justify-content: center;
         max-width: 92rem;
         margin: 0 auto;
-        padding: 0 clamp(#{$padding-16}, 4vw, #{$padding-16 * 2})
+        padding: 0 clamp(1rem, 4vw, 2rem)
             clamp(4rem, 8vw, 7rem);
     }
 
     .post-toc {
         position: sticky;
-        top: calc(var(--page-top) + #{$padding-16});
-        max-height: calc(100vh - var(--page-top) - #{$padding-16 * 2});
+        top: calc(var(--page-top) + 1rem);
+        max-height: calc(100vh - var(--page-top) - 2rem);
         overflow: auto;
         font-size: var(--font-size-smallest);
 
         nav > ul {
-            padding-inline-start: $padding-16;
+            padding-inline-start: 1rem;
             margin: 0;
         }
 
         a {
             display: block;
             color: var(--color-link);
-            padding: $padding-4 0;
+            padding: 0.25rem 0;
             text-decoration: none;
 
             &:hover {
@@ -378,7 +378,6 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
             margin: 0;
         }
 
-        // inline code uses a fixed site-wide size; scale it to the note text
         code {
             font-size: 0.85em;
             padding: 0.05em 0.2em;
@@ -387,14 +386,14 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
 
     .post-sidenote-number {
         display: inline-block;
-        margin-right: $padding-4;
+        margin-right: 0.25rem;
         vertical-align: super;
         color: var(--color-link);
         font-size: 0.8em;
     }
 
     .post-footnotes-original {
-        margin-top: $padding-16 * 4;
+        margin-top: 4rem;
         color: var(--color-link);
         font-size: var(--font-size-smallest);
     }
@@ -437,7 +436,7 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
 
     .site-post-page {
         .post-masthead {
-            padding-top: $padding-16 * 3;
+            padding-top: 3rem;
         }
 
         .post-hero-canvas {

@@ -6,13 +6,7 @@ The site started from a heavily modified version of [hugo-book](https://github.c
 
 ## Development
 
-Requires Hugo `0.170.0` or later and [Dart Sass](https://sass-lang.com/dart-sass/):
-
-```sh
-brew install hugo dart-sass
-```
-
-The GitHub Actions workflow pins Hugo `0.173.2` and Dart Sass `2.3.0`.
+Requires Hugo `0.158.0` or later (`brew install hugo`). The GitHub Actions workflow pins Hugo `0.173.2`.
 
 Run the local dev server:
 
@@ -41,9 +35,8 @@ The generated site is written to `public/`, which is intentionally ignored by gi
 - `layouts/index.html` — homepage / writing index.
 - `layouts/_default/single.html` — blog post layout.
 - `layouts/partials/docs/top-nav.html` — top navigation.
-- `assets/` — SCSS and JS processed by Hugo Pipes.
+- `assets/` — CSS and JS processed by Hugo Pipes.
 - `static/` — files copied directly into the built site.
-- `static/CNAME` — custom domain file copied into `public/CNAME` for GitHub Pages.
 
 ## Writing posts
 
@@ -82,21 +75,21 @@ Hero assets should usually live under `static/images/` or another `static/` subd
 
 ## Styling
 
-The main stylesheet entrypoint is `assets/book.scss`.
+The stylesheet entrypoint is `assets/book.css`. Hugo bundles its imports and flattens nested rules for older browsers.
 
-Important partials:
+Important files:
 
-- `assets/_defaults.scss` — CSS variables and base theme defaults.
-- `assets/_markdown.scss` — markdown content styling.
-- `assets/_custom.scss` — site-specific layout and visual customization.
-- `assets/syntax-dark.scss` and `assets/syntax-light-scoped.scss` — Chroma syntax themes.
+- `assets/defaults.css` — CSS variables for type and spacing.
+- `assets/markdown.css` — markdown content styling.
+- `assets/custom.css` — light and dark theme colors, and site-specific layout.
+- `assets/syntax-dark.css` and `assets/syntax-light-scoped.css` — Chroma syntax themes.
 
 ## Deployment
 
 Deployment is handled by GitHub Actions in `.github/workflows/deploy.yml`:
 
 1. Checkout the repo.
-2. Install Hugo and Dart Sass.
+2. Install Hugo.
 3. Run `hugo --minify`.
 4. Upload `./public` as a GitHub Pages artifact.
 5. Deploy via `actions/deploy-pages`.
@@ -107,4 +100,4 @@ GitHub Pages should be configured with:
 
 If Pages is set to “Deploy from a branch,” GitHub may serve the repository root instead of the Hugo build output. Since the repo root has a `README.md` but no `index.html`, that can make Pages display this README rather than the actual site.
 
-The custom domain is `nathan.rs`. Keep `static/CNAME` in place so Hugo includes `CNAME` in the deployed `public/` artifact.
+The custom domain, `nathan.rs`, is set in the repository's GitHub Pages settings.
