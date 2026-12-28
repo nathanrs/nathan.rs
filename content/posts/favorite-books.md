@@ -19,6 +19,10 @@ Below is a list of the books I've read since I was 13. The ones in *italics* sto
 
 ## 2026 - Age 23
 {{< book
+    title="The Hard Thing About Hard Things"
+    author="Ben Horowitz">}}
+
+{{< book
     title="Law 101"
     author="Jay M. Feinman"
     special="true">}}
