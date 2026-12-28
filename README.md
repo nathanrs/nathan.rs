@@ -6,7 +6,13 @@ The site started from a heavily modified version of [hugo-book](https://github.c
 
 ## Development
 
-Requires Hugo Extended. The GitHub Actions workflow currently builds with Hugo `0.151.0`; local development also works with newer Hugo Extended versions.
+Requires Hugo `0.170.0` or later and [Dart Sass](https://sass-lang.com/dart-sass/):
+
+```sh
+brew install hugo dart-sass
+```
+
+The GitHub Actions workflow pins Hugo `0.173.2` and Dart Sass `2.3.0`.
 
 Run the local dev server:
 
@@ -90,7 +96,7 @@ Important partials:
 Deployment is handled by GitHub Actions in `.github/workflows/deploy.yml`:
 
 1. Checkout the repo.
-2. Install Hugo Extended.
+2. Install Hugo and Dart Sass.
 3. Run `hugo --minify`.
 4. Upload `./public` as a GitHub Pages artifact.
 5. Deploy via `actions/deploy-pages`.
@@ -102,7 +108,3 @@ GitHub Pages should be configured with:
 If Pages is set to “Deploy from a branch,” GitHub may serve the repository root instead of the Hugo build output. Since the repo root has a `README.md` but no `index.html`, that can make Pages display this README rather than the actual site.
 
 The custom domain is `nathan.rs`. Keep `static/CNAME` in place so Hugo includes `CNAME` in the deployed `public/` artifact.
-
-## Notes
-
-The repo also contains `.github/workflows/main.yml`, which runs Hugo builds on pushes and pull requests as a CI check.

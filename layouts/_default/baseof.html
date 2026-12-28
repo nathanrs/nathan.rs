@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="{{ default .Site.Language.Lang .Site.LanguageCode }}" dir="{{ default "ltr" .Site.Language.LanguageDirection }}">
+<html lang="en" dir="ltr">
 <head>
   {{ partial "docs/html-head" . }}
 </head>
 {{- $isPost := and (eq .Kind "page") (eq .Type "posts") -}}
-<body dir="{{ default "ltr" .Site.Language.LanguageDirection }}" class="site-modern book-kind-{{ .Kind }} book-type-{{ .Type }}{{ with .Layout }} book-layout-{{ . }}{{ end }}{{ if $isPost }} site-post-page{{ end }}">
+<body dir="ltr" class="site-modern book-kind-{{ .Kind }} book-type-{{ .Type }}{{ with .Layout }} book-layout-{{ . }}{{ end }}{{ if $isPost }} site-post-page{{ end }}">
   {{ template "theme-toggle" . }}
   <header class="site-top-nav">
     {{ partial "docs/top-nav" . }}
