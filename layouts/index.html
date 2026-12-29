@@ -37,7 +37,7 @@
 
                 <section class="writing-block" id="recent">
                     <h3>Recent</h3>
-                    {{ partial "docs/writing-list.html" (first 6 $posts) }}
+                    {{ partial "docs/writing-list.html" (first 5 $posts) }}
                 </section>
 
                 {{ $tags := .Site.Taxonomies.tags.ByCount }}

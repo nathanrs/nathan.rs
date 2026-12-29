@@ -399,6 +399,38 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     }
 }
 
+.not-found {
+    pre {
+        width: fit-content;
+        min-width: min(100%, 30rem);
+        max-width: 100%;
+        margin-inline: auto;
+    }
+
+    pre code {
+        display: block;
+        line-height: 1.7;
+    }
+
+    pre + p {
+        margin-top: 2rem;
+        text-align: center;
+    }
+
+    i {
+        color: var(--gray-500);
+        font-style: normal;
+    }
+
+    .error {
+        color: #d8654b;
+    }
+
+    .help {
+        color: #5b8aa6;
+    }
+}
+
 @media screen and (max-width: 1100px) {
     .site-post-page {
         .post-reading-grid {

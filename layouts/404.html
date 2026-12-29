@@ -1,9 +1,44 @@
 {{ define "main" }}
-<div class="text-center">
-    <h1>404 Not Found</h1>
-    <p>The page you're looking for doesn't exist.</p>
-    <p>
-        <a href="{{ .Site.Home.RelPermalink }}">Return to {{ .Site.Title }}</a>
-    </p>
-</div>
+<article class="markdown book-article not-found">
+<pre><code><b><span class="error">error[E0404]</span>: expected page, found nothing</b>
+ <i>--&gt;</i> nathan.rs<span id="path">/page</span>
+  <i>|</i>
+<i>1 |</i> use <span id="scope">nathan::</span><span id="name">page</span>;
+  <i>|</i>     <span id="carets" class="error">        ^^^^</span> <span class="error">not found</span>
+<span id="help" hidden>  <i>|</i>
+<b><span class="help">help</span>: a post with a similar name exists</b>
+  <i>|</i>
+<i>1 |</i> use nathan::posts::<a id="similar"></a>;
+</span></code></pre>
+<p>This page doesn’t exist. Everything that does is listed on the <a href="/">home page</a>.</p>
+</article>
+{{ $slugs := slice }}
+{{ range where .Site.RegularPages "Section" "posts" }}{{ $slugs = $slugs | append (path.Base .RelPermalink) }}{{ end }}
+<script>
+(() => {
+  const MIN_SIMILARITY = 0.45;
+  const slugs = {{ $slugs }};
+  const ident = (segment) => segment.replace(/\W+/g, "_");
+  const segments = location.pathname.split("/").filter(Boolean).map(ident);
+  const name = segments.pop();
+  const scope = ["nathan", ...segments, ""].join("::");
+  const fill = (id, text) => (document.getElementById(id).textContent = text);
+  fill("path", location.pathname);
+  fill("scope", scope);
+  fill("name", name);
+  fill("carets", " ".repeat(scope.length) + "^".repeat(name.length));
+
+  const letterPairs = (word) => [...word].slice(1).map((letter, i) => word[i] + letter);
+  const similarity = (slug) => {
+    const a = letterPairs(name.toLowerCase());
+    const b = letterPairs(ident(slug).toLowerCase());
+    return (2 * a.filter((pair) => b.includes(pair)).length) / (a.length + b.length);
+  };
+  const closest = slugs.reduce((x, y) => (similarity(y) > similarity(x) ? y : x));
+  if (similarity(closest) < MIN_SIMILARITY) return;
+  document.getElementById("similar").href = `/posts/${closest}/`;
+  fill("similar", ident(closest));
+  document.getElementById("help").hidden = false;
+})();
+</script>
 {{ end }}
