@@ -9,32 +9,16 @@
   <header class="site-top-nav">
     {{ partial "docs/top-nav" . }}
   </header>
-  {{ if $isPost }}
-  <main class="post-shell">
+  <main class="{{ if $isPost }}post-shell{{ else }}site-page-shell{{ end }}">
     {{ template "main" . }}
   </main>
-  <footer class="book-footer site-footer">
-    {{ template "footer" . }}
-    {{ template "copyright" . }}
-    {{ template "clipboard" . }}
+  <footer class="site-footer">
+    © {{ now.Format "2006" }} Nathan Barry · <a href="{{ "index.xml" | relURL }}">RSS</a>
   </footer>
-  {{ else }}
-  <main class="site-page-shell">
-    {{ template "main" . }}
-  </main>
-  <footer class="book-footer site-footer">
-    {{ template "footer" . }}
-    {{ template "copyright" . }}
-    {{ template "clipboard" . }}
-  </footer>
-  {{ end }}
+  {{ template "scripts" . }}
 
 </body>
 </html>
-
-{{ define "footer" }}
-  {{ partial "docs/footer" . }}
-{{ end }}
 
 {{ define "theme-toggle" }}
 <script>
@@ -72,11 +56,7 @@
 </script>
 {{ end }}
 
-{{ define "clipboard" }}
-  <!-- Clipboard -->
-  {{ with resources.Get "clipboard.js" | resources.Minify }}
-    <script>{{ .Content | safeJS }}</script>
-  {{ end }}
+{{ define "scripts" }}
   <!-- TOC Scroll Tracking -->
   {{ with resources.Get "toc-scroll.js" | resources.Minify }}
     <script>{{ .Content | safeJS }}</script>
@@ -85,14 +65,6 @@
     <script>{{ .Content | safeJS }}</script>
   {{ end }}
 
-{{ end }}
-
-{{ define "copyright" }}
-  {{ if .Site.Copyright }}
-  <div class="book-copyright flex justify-center">
-    {{ partial "docs/copyright" . }}
-  </div>
-  {{ end }}
 {{ end }}
 
 {{ define "main" }}

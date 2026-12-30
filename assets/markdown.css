@@ -94,11 +94,6 @@
         border-radius: var(--border-radius);
         overflow-x: auto;
 
-        &:focus {
-            outline-style: auto;
-            outline-color: var(--color-link);
-        }
-
         code {
             padding: 0;
             border: 0;

@@ -43,7 +43,8 @@ html:not(.light-mode) {
     flex: 0 0 auto;
 }
 
-.markdown a[href] {
+.markdown a[href],
+.site-footer a[href] {
     text-decoration: underline;
     text-decoration-style: dotted;
     text-underline-offset: 3px;
@@ -241,9 +242,9 @@ html:not(.light-mode) .markdown img[src$=".gif"] {
     }
 
     .site-footer {
-        max-width: 42rem;
-        margin: 0 auto;
         padding: 0 1rem 3rem;
+        font-size: var(--font-size-smaller);
+        text-align: center;
     }
 }
 

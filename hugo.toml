@@ -1,8 +1,6 @@
 baseURL = 'https://nathan.rs/'
 title = 'nathan.rs'
 
-copyright = '© 2025 Nathan Barry'
-
 disablePathToLower = true
 enableGitInfo = true
 
