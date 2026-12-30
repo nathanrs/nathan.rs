@@ -56,7 +56,7 @@ $$x \leftarrow x + Wh, \qquad Wh = \sum_j h_j \, w_j$$
 So the MLP's output is always a weighted sum of the same 3,584 vectors, the columns $w_j$ of $W$. $W$ fixes what those vectors are; the activations $h_j$ decide how much of each one gets added at each token.
 
 <!-- anim: entries of h light up with different strengths; each scales its column of W into a 1024-d vector, and the sum builds up. -->
-<figure class="post-anim"><canvas data-anim="down-proj" style="height: 418px" role="img" aria-label="Each entry of the hidden activation scales its own column of W, and the scaled columns add up to the update written into the residual stream."></canvas></figure>
+<figure class="post-anim"><canvas data-anim="down-proj" style="height: 408px" role="img" aria-label="Each entry of the hidden activation scales its own column of W, and the scaled columns add up to the update written into the residual stream."></canvas></figure>
 
 Each column points partly along $u$. That amount, $u^\top w_j$, is how much column $j$ pushes the model toward looping whenever $h_j$ is active. Astra's edit subtracts a multiple $\alpha$ of it:
 
@@ -65,7 +65,7 @@ $$w_j \to w_j - \alpha \, (u^\top w_j) \, u$$
 At $\alpha = 1$ the component along $u$ is gone, so the column no longer pushes toward looping. Doing this to every column in layers 15 and 19 took accuracy from 9% to 33% on GSM8K and MATH training problems. At $\alpha = 6$ the component is flipped: a column that wrote $+a$ along $u$ now writes $-5a$, and pushes the model *away* from looping whenever it's used.
 
 <!-- anim: one column w_j drawn as an arrow with its component along u highlighted. Slider for alpha: at 1 the component vanishes, at 6 it points the other way at 5x length. -->
-<figure class="post-anim"><canvas data-anim="flip" style="height: 250px" role="img" aria-label="One column of W and its component along u. At alpha 1 the component is removed; at alpha 6 it is reversed and five times as long."></canvas></figure>
+<figure class="post-anim"><canvas data-anim="flip" style="height: 230px" role="img" aria-label="One column of W and its component along u. At alpha 1 the component is removed; at alpha 6 it is reversed and five times as long."></canvas></figure>
 
 Every edited column changes by a multiple of the same vector $u$. So the whole edit is one direction $u$ plus one number per column, $v_j = -\alpha\,(u^\top w_j)$, which is zero for columns left alone. That's a **rank-1** change:
 
@@ -170,7 +170,7 @@ For comparison, on the same runs: the LP edit scores 62.5 on the dev set and 53.
 At 1×, the steering vector recovers essentially the whole fix. The window is narrow: at 0.5× the loops come back, and at 2× they stop but the reasoning falls apart.
 
 <!-- anim: steering-strength slider over a reasoning trace. 0.5x: trace loops. 1x: trace finishes with \boxed{}. 2x: trace ends quickly with nonsense. -->
-<figure class="post-anim"><canvas data-anim="dose" style="height: 282px" role="img" aria-label="The same problem at three steering strengths: too weak and the model loops, the right dose and it finishes, too strong and its reasoning breaks."></canvas></figure>
+<figure class="post-anim"><canvas data-anim="dose" style="height: 264px" role="img" aria-label="The same problem at three steering strengths: too weak and the model loops, the right dose and it finishes, too strong and its reasoning breaks."></canvas></figure>
 
 The only difference is delivery. The LP edit is an ordinary checkpoint; the steering vector needs extra code at inference time.
 

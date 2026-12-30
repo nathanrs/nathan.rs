@@ -409,7 +409,7 @@ function loopTraceAnim(canvas) {
         label(ctx, "tokens into the answer", (x0 + x1) / 2, yb + 28, C.mute, SANS_S, "center");
         label(
           ctx,
-          W < 520 ? `${S.cut} of ${S.n} dev-set answers hit the limit` : `8 of the base model's answers on dev-set problems · ${S.cut} of all ${S.n} hit the limit`,
+          `dev set: ${S.cut} of ${S.n} cut off`,
           W / 2,
           H - 8,
           C.mute,
@@ -443,7 +443,7 @@ function downProjAnim(canvas) {
 
   run(
     canvas,
-    (W) => TOP + R * cellFor(W) + (W < narrowAt ? 52 : 34),
+    (W) => TOP + R * cellFor(W) + 24,
     (ctx, W, H, now) => {
       const C = colors();
       const t = REDUCE ? CYCLE - 0.1 : (now / 1000) % CYCLE;
@@ -536,10 +536,6 @@ function downProjAnim(canvas) {
         }
         ctx.globalAlpha = 1;
       }
-      const note =
-        k < N ? (HV[k] === 0 ? `h${sub(k + 1)} = 0, so w${sub(k + 1)} adds nothing` : `adding h${sub(k + 1)} · w${sub(k + 1)}`) : "done: a weighted sum of the columns";
-      if (narrow) label(ctx, note, W / 2, my + R * cell + 34, C.fg, SANS_S, "center");
-      else label(ctx, note, oc, my + R * cell + 12, C.fg, SANS_S, "center");
     },
   );
 }
@@ -650,14 +646,14 @@ function flipAnim(canvas) {
   };
   run(
     canvas,
-    () => 250,
+    () => 230,
     (ctx, W, H, now) => {
       const C = colors();
       const t = REDUCE ? 8 : (now / 1000) % CYCLE;
       const al = alphaAt(t);
       const S = Math.min((W - 40) / 7.4, 62);
       const ox = W / 2 + 1.9 * S,
-        oy = 192;
+        oy = 172;
       const X = (u, v) => [ox + u * S, oy - v * S];
 
       label(ctx, "wⱼ  →  wⱼ − α (uᵀwⱼ) u", W / 2, 16, C.fg, SERIF_I, "center");
@@ -702,13 +698,7 @@ function flipAnim(canvas) {
       arrow(ctx, ox, oy, wx, wy, C.fg, 2, 8);
       label(ctx, "wⱼ", wx + (comp >= 0 ? 8 : -8), wy - 6, C.fg, SERIF_I, comp >= 0 ? "left" : "right");
 
-      const a = `${comp >= 0 ? "+" : "−"}${Math.abs(comp).toFixed(1)}a`;
-      let note = `writes ${a} along u`;
-      if (Math.abs(al - 1) < 0.02) note = "writes 0 along u: the component is removed";
-      if (al > 5.98) note = "writes −5a along u: it now pushes away from loops";
-      if (al < 0.02) note = "writes +a along u";
       label(ctx, `α = ${al.toFixed(1)}`, W / 2, 42, C.fg, MONO, "center");
-      label(ctx, note, W / 2, 62, comp >= 0 ? C.mute : rgb(COOL), SANS, "center");
       label(ctx, "component along u", ox, oy + 28, C.mute, SANS_S, "center");
     },
   );
@@ -722,7 +712,7 @@ const PHASES = [
   { a: 0, b: 0.26, name: "find u", sub: "15 min · 3 passes", c: HOT },
   { a: 0.26, b: 2.33, name: "pick layers", sub: "2 passes", c: MID },
   { a: 2.33, b: 10.03, name: "find v", sub: "~8 h · 28 passes", c: COOL },
-  { a: 10.03, b: END_H, name: "confirm", sub: "17 passes, no changes", c: [170, 165, 158] },
+  { a: 10.03, b: END_H, name: "confirm", sub: "17 passes", c: [170, 165, 158] },
 ];
 function timelineAnim(canvas, lp) {
   const CYCLE = lp ? 9 : 12;
@@ -797,7 +787,6 @@ function timelineAnim(canvas, lp) {
         ctx.font = SANS_S;
         kx += 15 + ctx.measureText(k.txt).width + 14;
       }
-      if (!narrow) label(ctx, "ticks: counted forward passes", x1, 36, C.mute, SANS_S, "right");
 
       // the two long phases, named under the bar
       PHASES.slice(2).forEach((p) => {
@@ -836,7 +825,7 @@ function timelineLP(ctx, W, H, t, C, sx, x0, x1) {
   ];
   const BH = 16;
   label(ctx, rows[0].name, x0, rows[0].y - 12, C.fg, SANS_B);
-  label(ctx, `${rows[1].name}, given Astra's u and layers`, x0, rows[1].y - 12, C.fg, SANS_B);
+  label(ctx, rows[1].name, x0, rows[1].y - 12, C.fg, SANS_B);
   // Astra: the full run up to the freeze
   const astra = PHASES.slice(0, 3);
   for (const p of astra) {
@@ -855,7 +844,7 @@ function timelineLP(ctx, W, H, t, C, sx, x0, x1) {
   ctx.fillRect(sx(2.33), rows[1].y, Math.max(3, sx(vEnd) - sx(2.33)), BH);
   if (f > 0.95) {
     arrow(ctx, sx(2.33) + 50, rows[1].y + BH + 18, sx(2.33) + 3, rows[1].y + BH / 2 + 2, C.fg, 1.2, 6);
-    label(ctx, W < 520 ? "LP solves, ~1 min each" : "a couple of LP solves, ~1 min each", sx(2.33) + 54, rows[1].y + BH + 19, C.fg, SANS_B);
+    label(ctx, "LP solves, ~1 min each", sx(2.33) + 54, rows[1].y + BH + 19, C.fg, SANS_B);
   }
   label(ctx, "(from Astra)", (sx(0) + sx(2.33)) / 2, rows[1].y + BH + 12, C.mute, SANS_S, "center");
   for (const h of [0, 2, 4, 6, 8, 10]) label(ctx, `${h}h`, sx(h), H - 8, C.mute, SANS_S, "center");
@@ -866,9 +855,9 @@ function timelineLP(ctx, W, H, t, C, sx, x0, x1) {
 function l1Anim(canvas) {
   // constraints a·v <= b in (v1, v2)
   const CON = [
-    { a: [1, 0.3], b: -1, kind: "loop", name: "looping token", lt: 0.93, dx: 7, al: "left" },
-    { a: [0.8, -0.5], b: -1, kind: "loop", name: "looping token", lt: 0.9, dx: -7, al: "right" },
-    { a: [0.2, 1], b: 0.6, kind: "prod", name: "productive token (both sides)", lt: 0.02, dx: 2, dy: -10, al: "left" },
+    { a: [1, 0.3], b: -1, kind: "loop", name: "looping", lt: 0.93, dx: 7, al: "left" },
+    { a: [0.8, -0.5], b: -1, kind: "loop", name: "looping", lt: 0.9, dx: -7, al: "right" },
+    { a: [0.2, 1], b: 0.6, kind: "prod", name: "productive", lt: 0.02, dx: 2, dy: -10, al: "left" },
     { a: [-0.2, -1], b: 0.6, kind: "prod" },
   ];
   const BOX = [-2.6, 1.4, -1.7, 1.7];
@@ -911,9 +900,8 @@ function l1Anim(canvas) {
       ctx.moveTo(...X([0, BOX[2]]));
       ctx.lineTo(...X([0, BOX[3]]));
       ctx.stroke();
-      const narrow = W < 520;
-      label(ctx, narrow ? "v₁" : "v₁ (column 1)", X([BOX[1], 0])[0] - 2, X([0, 0])[1] + 12, C.mute, SANS_S, "right");
-      label(ctx, narrow ? "v₂" : "v₂ (column 2)", X([0, BOX[3]])[0] + 6, X([0, BOX[3]])[1] + 8, C.mute, SANS_S);
+      label(ctx, "v₁", X([BOX[1], 0])[0] + 6, X([0, 0])[1], C.mute, SANS_S);
+      label(ctx, "v₂", X([0, BOX[3]])[0] + 6, X([0, BOX[3]])[1] + 8, C.mute, SANS_S);
 
       // feasible region
       const fr = ease(seg(t, 4.2, 5));
@@ -943,8 +931,7 @@ function l1Anim(canvas) {
         ctx.stroke();
         if (c.name) {
           const [lx, ly] = X([lerp(pts[0][0], pts[1][0], c.lt), lerp(pts[0][1], pts[1][1], c.lt)]);
-          const name = narrow ? c.name.split(" ")[0] : c.name;
-          label(ctx, name, lx + (c.dx || 0), ly + (c.dy || 0), ctx.strokeStyle, SANS_S, c.al);
+          label(ctx, c.name, lx + (c.dx || 0), ly + (c.dy || 0), ctx.strokeStyle, SANS_S, c.al);
         }
         ctx.globalAlpha = 1;
       });
@@ -960,8 +947,7 @@ function l1Anim(canvas) {
         ctx.closePath();
         ctx.fill();
         ctx.stroke();
-        if (narrow) label(ctx, `|v₁| + |v₂| = ${r.toFixed(2)}`, W - 4, 10, C.fg, MONO_S, "right");
-        else label(ctx, `|v₁| + |v₂| = ${r.toFixed(2)}`, X([0, -r])[0] + 8, X([0, -r])[1] + 10, C.fg, MONO_S);
+        label(ctx, `|v₁| + |v₂| = ${r.toFixed(2)}`, W / 2, H - 8, C.fg, MONO_S, "center");
       }
       if (t > 8.1) {
         const [bx, by] = X(best);
@@ -969,8 +955,7 @@ function l1Anim(canvas) {
         ctx.arc(bx, by, 5, 0, Math.PI * 2);
         ctx.fillStyle = C.fg;
         ctx.fill();
-        label(ctx, narrow ? "first touch: v₂ = 0" : "first touch: v₂ = 0, column 2 unused", W / 2, H - 8, C.fg, SANS_B, "center");
-      } else label(ctx, narrow ? "min |v₁| + |v₂|" : "min |v₁| + |v₂|  subject to the token constraints", W / 2, H - 8, C.mute, SANS_S, "center");
+      }
     },
   );
 }
@@ -1024,7 +1009,7 @@ function doseAnim(canvas) {
       ROWS = 10;
     run(
       canvas,
-      () => 78 + ROWS * LH + 64,
+      () => 78 + ROWS * LH + 46,
       (ctx, W, H, now) => {
         const C = colors();
         const t = REDUCE ? STEP + 1 : (now / 1000) % CYCLE;
@@ -1043,7 +1028,7 @@ function doseAnim(canvas) {
         ctx.moveTo(ax0, 34);
         ctx.lineTo(ax1, 34);
         ctx.stroke();
-        label(ctx, "steering strength (× the LP edit's average push)", W / 2, 10, C.mute, SANS_S, "center");
+        label(ctx, "steering strength", W / 2, 10, C.mute, SANS_S, "center");
         const prev = DOSES[(i + 2) % 3];
         const mx = REDUCE ? sx(d.x) : lerp(sx(i === 0 ? d.x : prev.x), sx(d.x), ease(local / 0.6));
         DOSES.forEach((q, j) => {
@@ -1080,12 +1065,10 @@ function doseAnim(canvas) {
         ctx.globalAlpha = 1;
         const msg =
           d.k === "half"
-            ? `still loops: hit the 32,768-token limit, no answer`
-            : r.correct
-              ? `✓ answers ${r.pred} in ${fmt(r.n)} tokens`
-              : `✗ answers ${r.pred} (correct: ${D.dose_problem.answer}): the loops are gone, and so is the reasoning`;
-        label(ctx, msg, 4, H - 26, d.k === "one" ? rgb(COOL) : rgb(HOT), SANS_B);
-        label(ctx, "last lines of the model's answer to one GSM8K training problem", 4, H - 8, C.mute, SANS_S);
+            ? "✗ no answer"
+            : `${r.correct ? "✓" : "✗"} answered ${r.pred} in ${fmt(r.n)} tokens`;
+        label(ctx, msg, 4, H - 12, d.k === "one" ? rgb(COOL) : rgb(HOT), SANS_B);
+        label(ctx, "GSM8K training problem", W - 4, H - 12, C.mute, SANS_S, "right");
       },
     );
   });

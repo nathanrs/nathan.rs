@@ -93,12 +93,12 @@ function hero(canvas) {
     const STEP = 1.1,
       HOLD = 3,
       CYCLE = n * STEP + HOLD,
-      HEAD = 30;
+      TOP = 4;
     run(
       canvas,
       (W, ctx) => {
         sizeFor(W);
-        return HEAD + linesFor(ctx, gen, W - 4) * LH + 10;
+        return TOP + linesFor(ctx, gen, W - 4) * LH + 10;
       },
       (ctx, W, H, now) => {
         sizeFor(W);
@@ -106,15 +106,7 @@ function hero(canvas) {
         const t = REDUCE ? CYCLE - 0.1 : (now / 1000) % CYCLE;
         const k = Math.min(n - 1, Math.floor(t / STEP));
 
-        label(ctx, `RoBERTa diffusion · step ${k}/${n - 1}`, 2, 10, C.fg, SANS_B);
-        for (let s = 0; s < n; s++) {
-          const cx = W - 6 - (n - 1 - s) * 13;
-          ctx.beginPath();
-          ctx.arc(cx, 10, s === k ? 4 : 3, 0, Math.PI * 2);
-          ctx.fillStyle = s <= k ? rgb(COOL, s === k ? 1 : 0.55) : C.line;
-          ctx.fill();
-        }
-        drawStep(ctx, gen, k, t - k * STEP, 2, HEAD, W - 4, C);
+        drawStep(ctx, gen, k, t - k * STEP, 2, TOP, W - 4, C);
       },
     );
   });

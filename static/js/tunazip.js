@@ -420,7 +420,6 @@ function oneBitAnim(canvas) {
           label(ctx, P.sym, (P.x0 + P.x1) / 2, R.y + BAR / 2, hit ? C.fg : C.mute, MONO_B, "center");
         }
         label(ctx, `reads "${R.reads}"`, lx + bw, R.y + BAR + 13, rgb(R.side), SANS_B, "right");
-        if (R.name === "decoder" && split) label(ctx, "rounded differently on this GPU", R.xb - 6, R.y + BAR + 13, rgb(HOT), SANS_S, "right");
       }
 
       // the coded number runs through both rows
@@ -502,7 +501,7 @@ function exactSumAnim(canvas) {
       const sw = W - lx - vw - 28; // strip spans the rest
 
       // what is being summed
-      label(ctx, narrow ? "a₁b₁ + ⋯ + a₁₀₂₄b₁₀₂₄, added in two orders" : "a₁b₁ + a₂b₂ + ⋯ + a₁₀₂₄b₁₀₂₄, the same 1,024 terms added in two orders", 0, 10, C.fg, SANS);
+      label(ctx, "a₁b₁ + a₂b₂ + ⋯ + a₁₀₂₄b₁₀₂₄", 0, 10, C.fg, SANS);
 
       const panels = [
         { title: "float32", sum: sumFloat32, side: HOT, digits: 9, y: TOP },

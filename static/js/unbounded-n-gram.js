@@ -195,7 +195,7 @@ function interpAnim(canvas) {
     const stackH = offN[offN.length - 1];
     run(
       canvas,
-      (W) => (W < stackAt ? 84 + stackH + 150 : 84 + cardH + 24 + 150),
+      (W) => (W < stackAt ? 58 + stackH + 150 : 58 + cardH + 24 + 150),
       (ctx, W, H, now) => {
         const C = colors();
         const t = REDUCE ? CYCLE - 0.1 : (now / 1000) % CYCLE;
@@ -204,7 +204,6 @@ function interpAnim(canvas) {
         let i = 0;
         for (let k = 0; k <= lastStart; k++) if (t >= stepAt[k]) i = k;
         const scanning = t >= 0.8 && t < tScanEnd;
-        const s = I.scan[i];
 
         // the context, with the suffix currently being looked up
         label(ctx, "context", 2, 8, C.mute, SANS_S);
@@ -218,10 +217,6 @@ function interpAnim(canvas) {
           label(ctx, ctxStr[k] === " " ? "·" : ctxStr[k], cx0 + k * cw, 30, ctxStr[k] === " " ? C.mute : C.fg, MONO);
         }
         label(ctx, "?", cx0 + ctxStr.length * cw + 4, 30, rgb(COOL), MONO_B);
-        if (t >= 0.8) {
-          const n = ctxStr.length - i + 1;
-          label(ctx, `${n}-gram: "${ctxStr.slice(i)}" appears ${s.m} time${s.m === 1 ? "" : "s"}${s.keep ? " → keep this level" : " → same as before, skip"}`, 2, 56, s.keep ? rgb(COOL) : C.mute, s.keep ? SANS_B : SANS);
-        } else label(ctx, "back off one character at a time; keep a level only when its match count goes up", 2, 56, C.mute, SANS);
 
         // level cards
         const combine = ease(seg(t, tCombine, tCombine + 1.2));
@@ -230,7 +225,7 @@ function interpAnim(canvas) {
         const cwid = (W - 4 - gw * (cols - 1)) / cols;
         I.levels.forEach((lv, li) => {
           const x = 2 + (narrow ? 0 : li * (cwid + gw));
-          const y = 80 + (narrow ? offN[li] : 0);
+          const y = 54 + (narrow ? offN[li] : 0);
           const ch = narrow ? cardHN[li] : cardH;
           if (t < stepAt[lv.start]) {
             // not reached yet: a faint placeholder so the layout is visible from the start
@@ -269,10 +264,8 @@ function interpAnim(canvas) {
 
         // the mixed distribution (empty tracks until the levels are combined)
         {
-          const y0 = narrow ? 80 + stackH + 4 : 80 + cardH + 22;
-          ctx.globalAlpha = 1 - combine;
-          label(ctx, "mixed distribution", 2, y0 + 6, C.mute, SANS);
-          ctx.globalAlpha = 1;
+          const y0 = narrow ? 54 + stackH + 4 : 54 + cardH + 22;
+          label(ctx, "mixed distribution", 2, y0 + 6, C.fg, SANS_B);
           Object.keys(I.final).forEach((_, r) => {
             ctx.fillStyle = C.soft;
             rrect(ctx, 26, y0 + 22 + r * 22, W - 140, 15, 3);
@@ -280,9 +273,8 @@ function interpAnim(canvas) {
           });
         }
         if (combine > 0) {
-          const y0 = narrow ? 80 + stackH + 4 : 80 + cardH + 22;
+          const y0 = narrow ? 54 + stackH + 4 : 54 + cardH + 22;
           ctx.globalAlpha = combine;
-          label(ctx, "mixed distribution: weighted counts, normalized", 2, y0 + 6, C.fg, SANS_B);
           const entries = Object.entries(I.final);
           const bwMax = W - 140;
           entries.forEach(([ch, p], r) => {

@@ -4,7 +4,7 @@ date: 2025-10-20
 tags: ["Language Models"]
 featured: true
 hero: "/js/roberta-diffusion.js"
-heroHeight: 244
+heroHeight: 218
 ---
 
 A while back, Google DeepMind unveiled [Gemini Diffusion](https://deepmind.google/models/gemini-diffusion/), an experimental language model that generates text using diffusion. Unlike traditional GPT-style models that generate one word at a time, Gemini Diffusion creates whole blocks of text by refining random noise step-by-step.

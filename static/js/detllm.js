@@ -353,26 +353,7 @@ function orderAnim(canvas, isInt) {
         "B",
       );
 
-      // verdict
-      const vy = H - CAP / 2;
-      if (doneAll) {
-        const txt = isInt
-          ? `${neg(A[N - 1])} = ${neg(Bfinal)}   same bits, any order`
-          : same
-            ? `${neg(A[N - 1])} = ${neg(Bfinal)}`
-            : `${neg(A[N - 1])} ≠ ${neg(Bfinal)}   same inputs, different answer`;
-        label(ctx, txt, W / 2, vy, isInt || same ? rgb(COOL) : rgb(HOT), SANS_B, "center");
-      } else {
-        label(
-          ctx,
-          isInt ? "exact sum is 19" : "exact sum is 4.75 (fp32, every add rounds)",
-          W / 2,
-          vy,
-          C.mute,
-          SANS,
-          "center",
-        );
-      }
+      label(ctx, isInt ? "exact sum: 19" : "exact sum: 4.75", W / 2, H - CAP / 2, C.mute, SANS, "center");
     },
   );
 }
@@ -540,21 +521,7 @@ function batchAnim(canvas) {
         if (ri === 0) label(ctx, "your output", W, y0 + TITLE / 2 - 2, C.mute, SANS, "right");
       });
 
-      // verdict
-      const vy = H - FOOT + 22;
-      if (done) {
-        label(
-          ctx,
-          `same row, three batch sizes: ${ROWS.map((r) => neg(r.result)).join(", ")}`,
-          W / 2,
-          vy,
-          rgb(HOT),
-          SANS_B,
-          "center",
-        );
-      } else {
-        label(ctx, "same eight fp32 values in every row; exact sum 4.75", W / 2, vy, C.mute, SANS, "center");
-      }
+      label(ctx, "exact sum: 4.75", W / 2, H - FOOT + 22, C.mute, SANS, "center");
       legend(
         ctx,
         [
@@ -660,8 +627,8 @@ function pipelineAnim(canvas) {
         ctx.fill();
       }
 
-      lane(TOP, small ? "typical int8 stack (W8A8)" : "typical int8 stack (W8A8): integer storage, float math in between", false);
-      lane(TOP + laneH + LANEG, "DetLLM: integers from input ids to logits", true);
+      lane(TOP, "typical int8 stack (W8A8)", false);
+      lane(TOP + laneH + LANEG, "DetLLM", true);
 
       legend(
         ctx,
@@ -703,7 +670,6 @@ function marginAnim(canvas) {
       const narrow = W < stackAt;
       const pw = narrow ? W - 24 : (W - 24 - PAD) / 2;
       const d = Math.floor(now / STEP) % DEVICES.length;
-      const dev = DEVICES[d];
 
       function panel(x, y, title, base, seed) {
         label(ctx, title, x, y + TITLE / 2, C.fg, SANS_B);
@@ -744,13 +710,12 @@ function marginAnim(canvas) {
         ctx.setLineDash([]);
         const fy = y + TITLE + 6 + NB * (BARH + BARG) + 4;
         label(ctx, `gap ${Math.abs(vals[0] - vals[1]).toFixed(2)}  ·  noise ±${NOISE}`, x, fy, C.mute, SANS);
-        return flipped;
       }
 
       const y2 = narrow ? TOP + panelH + PAD : TOP;
       const x2 = narrow ? 12 : 12 + pw + PAD;
       panel(12, TOP, "a typical step", [7.10, 4.44, 3.02, 1.21], 5);
-      const flipped = panel(x2, y2, "a near-tie step", [5.21, 5.18, 3.02, 1.21], 61);
+      panel(x2, y2, "a near-tie step", [5.21, 5.18, 3.02, 1.21], 61);
       if (!narrow) {
         ctx.strokeStyle = C.line;
         ctx.beginPath();
@@ -758,15 +723,7 @@ function marginAnim(canvas) {
         ctx.lineTo(W / 2, TOP + panelH - 4);
         ctx.stroke();
       }
-      label(
-        ctx,
-        `${dev}${flipped ? "   → different token" : ""}`,
-        W / 2,
-        H - CAP / 2,
-        flipped ? rgb(HOT) : C.mute,
-        flipped ? SANS_B : SANS,
-        "center",
-      );
+      label(ctx, DEVICES[d], W / 2, H - CAP / 2, C.mute, SANS, "center");
     },
   );
 }

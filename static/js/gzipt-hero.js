@@ -154,7 +154,6 @@ function main(canvas) {
   const PAD = 22; // outer padding
   const GAP = 26; // gap between the two columns
   const HEAD = 26; // height reserved for a panel's header label
-  const SUB = 16; // extra header line on the finalists panel
   const LINE = 18; // output text line height
   const ROW = 32; // finalists row height
   const NBARS = TRACE.steps[0].bars.length; // 6
@@ -245,7 +244,7 @@ function main(canvas) {
     return {
       narrow,
       nbars,
-      barsBlock: HEAD + SUB + nbars * ROW,
+      barsBlock: HEAD + nbars * ROW,
       outBlock: HEAD + outLines * LINE,
     };
   }
@@ -366,10 +365,9 @@ function main(canvas) {
     ctx.textAlign = "right";
     ctx.fillText("beam of 32 → top " + rows.length, x + w, y + 4);
     ctx.textAlign = "left";
-    label("Δ vs best · ✓ sampled from the near-ties", x, y + 20, C.mute);
 
     const gutter = 13; // keeps span text aligned whether or not a ✓ is drawn
-    const top = y + HEAD + SUB;
+    const top = y + HEAD;
     for (let i = 0; i < rows.length; i++) {
       const b = rows[i];
       const ry = top + i * ROW;

@@ -195,7 +195,7 @@ In my algorithm, we select $k$ n-grams to interpolate. To select which ones:
 3. **Repeat $k$ times** and **mix these $k$ probability distributions** (with exponential weight decay or something similar).
 
 <!-- anim: interp -->
-<figure class="post-anim"><canvas data-anim="interp" style="height: 390px" role="img" aria-label="The context ly trample on their so is shortened one character at a time. The full context appears once and predicts v. Backing off to n-their-so gives 2 matches, and to space-their-so gives 9. The three levels are weighted by 1, 0.1 and 0.01 and mixed: v 87.6 percent, u 10.1 percent, and l, n, c under 1 percent each."></canvas></figure>
+<figure class="post-anim"><canvas data-anim="interp" style="height: 364px" role="img" aria-label="The context ly trample on their so is shortened one character at a time. The full context appears once and predicts v. Backing off to n-their-so gives 2 matches, and to space-their-so gives 9. The three levels are weighted by 1, 0.1 and 0.01 and mixed: v 87.6 percent, u 10.1 percent, and l, n, c under 1 percent each."></canvas></figure>
 
 This gives us a distribution that's heavily weighted toward the longest context (biasing towards larger $n$) but allows for diversity from shorter contexts (to prevent verbatim copying).
 
