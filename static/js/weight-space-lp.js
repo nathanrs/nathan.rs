@@ -1,1153 +1,525 @@
-/*
-  Visuals for "Can a Linear Program Do Weight-Space Programming?".
+// weight-space-lp.json is recorded: GSM8K training problem 793 (middles skipped), repeated text in eight
+// base model answers (16-token windows), and problem 4027 at three steering strengths.
+// The timeline uses the pass times in Astra's released logs. The residual stream, matrix and two-variable LP are made up.
 
-  One ES module, auto-loaded by the post's `hero` frontmatter. It drives the
-  hero canvas ([data-hero-canvas]) and every inline animation ([data-anim]).
+import { appear, BEAT_MS, CELL, clamp, ease, figure, hash, KEY, lerp, loadJSON, mount, num, seg, snap, TITLE, width, wrap, written } from "./textbook.js";
 
-  Real data (weight-space-lp.json, extracted from the weight-space-lp repo's
-  eval outputs with the model's own tokenizer):
-    - hero: GSM8K training problem 793, base model vs the LP edit, same
-      sampling settings. Token counts are real; long middles are skipped.
-    - loop-trace: duplicate-token fraction along 8 of the base model's dev-set
-      answers (16-token windows, the same detector the LP's data used).
-    - dose: problem 4027 with the steering vector at 0.5x, 1x and 2x.
-  The timeline uses Astra's pass timestamps and accuracies from the
-  released logs (driver.log, experiment_history.md). The residual-stream and
-  LP geometry pictures are illustrations.
-
-  Shared visual grammar:
-    warm (red)  = looping / the loop direction u
-    cool (blue) = productive / finished / the LP
-*/
-
-// ---- shared helpers ---------------------------------------------------------
-
-function colors() {
-  const s = getComputedStyle(document.documentElement);
-  const v = (n, f) => s.getPropertyValue(n).trim() || f;
-  return {
-    bg: v("--body-background", "#ffffff"),
-    fg: v("--body-font-color", "#2c2724"),
-    mute: v("--gray-500", "#b0aba5"),
-    line: v("--gray-200", "#ece9e4"),
-    soft: v("--gray-100", "#f9f9f9"),
-  };
-}
-
-const COOL = [91, 138, 166];
-const MID = [224, 168, 63];
-const HOT = [216, 101, 75];
-
-function rgb(c, a) {
-  return a === undefined ? `rgb(${c[0]},${c[1]},${c[2]})` : `rgba(${c[0]},${c[1]},${c[2]},${a})`;
-}
-function mixc(a, b, t) {
-  t = clamp(t, 0, 1);
-  return [0, 1, 2].map((i) => Math.round(a[i] + (b[i] - a[i]) * t));
-}
-const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const lerp = (a, b, t) => a + (b - a) * t;
-const ease = (t) => (t = clamp(t, 0, 1)) * t * (3 - 2 * t);
-const seg = (t, a, b) => clamp((t - a) / (b - a), 0, 1);
-
-function rrect(ctx, x, y, w, h, r) {
-  ctx.beginPath();
-  ctx.roundRect(x, y, Math.max(0, w), Math.max(0, h), r);
-}
-
-function hash(n) {
-  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-// deterministic standard normal
-function gauss(n) {
-  const u = Math.max(1e-6, hash(n)),
-    v = hash(n + 0.5);
-  return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-}
-
-const SANS = "12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-const SANS_S = "11px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-const SANS_B = "600 12px ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif";
-const MONO = "12px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-const MONO_S = "10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-const MONO_B = "600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-const SERIF_I = "italic 14px ui-serif, Georgia, Cambria, Times New Roman, serif";
-
-const REDUCE = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 const fmt = (n) => Math.round(n).toLocaleString("en-US");
+const DATA = loadJSON("./weight-space-lp.json", import.meta.url);
+const LIMIT = 32768;
+const LINE = 17;
+const TEXT_KEY = [
+  ["focus", "new text"],
+  ["wrong", "repeated text"],
+];
 
-// generic canvas runner: heightFor(W) sets the wrapped height, render draws a frame.
-// `now` passed to render is ms since the canvas first scrolled into view.
-function run(canvas, heightFor, render) {
-  const ctx = canvas.getContext("2d");
-  let W = 0,
-    H = 0,
-    t0 = null;
-  function resize() {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    W = Math.max(1, canvas.clientWidth || canvas.getBoundingClientRect().width || 600);
-    H = heightFor(W, ctx);
-    canvas.style.height = H + "px";
-    canvas.width = Math.round(W * dpr);
-    canvas.height = Math.round(H * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-  }
-  new ResizeObserver(resize).observe(canvas);
-  new IntersectionObserver((es) => {
-    if (t0 === null && es.some((e) => e.isIntersecting)) t0 = performance.now();
-  }).observe(canvas);
-  resize();
-  requestAnimationFrame(function frame(now) {
-    ctx.clearRect(0, 0, W, H);
-    render(ctx, W, H, t0 === null ? 0 : Math.max(0, now - t0));
-    requestAnimationFrame(frame);
-  });
-}
-
-function label(ctx, text, x, y, color, font, align) {
-  ctx.font = font || SANS;
-  ctx.fillStyle = color;
-  ctx.textAlign = align || "left";
-  ctx.textBaseline = "middle";
-  ctx.fillText(text, x, y);
-}
-
-function legend(ctx, items, cx, y, C) {
-  ctx.font = SANS;
-  ctx.textBaseline = "middle";
-  const sw = 11,
-    g = 6,
-    pad = 16;
-  const ws = items.map((it) => sw + g + ctx.measureText(it.label).width);
-  const total = ws.reduce((a, b) => a + b, 0) + pad * (items.length - 1);
-  let x = cx - total / 2;
-  items.forEach((it, i) => {
-    ctx.fillStyle = it.c;
-    rrect(ctx, x, y - sw / 2, sw, sw, 3);
-    ctx.fill();
-    ctx.fillStyle = C.mute;
-    ctx.textAlign = "left";
-    ctx.fillText(it.label, x + sw + g, y + 1);
-    x += ws[i] + pad;
-  });
-}
-
-function chip(ctx, x, y, w, h, text, o) {
-  o = o || {};
-  rrect(ctx, x, y, w, h, o.r || 6);
-  if (o.fill) {
-    ctx.fillStyle = o.fill;
-    ctx.fill();
-  }
-  if (o.stroke) {
-    ctx.strokeStyle = o.stroke;
-    ctx.lineWidth = o.lw || 1.5;
-    ctx.stroke();
-  }
-  if (text != null) {
-    ctx.font = o.font || SANS;
-    ctx.fillStyle = o.color || "#000";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, x + w / 2, y + h / 2 + 1);
-  }
-}
-
-// straight arrow with a filled head
-function arrow(ctx, x0, y0, x1, y1, color, lw, head) {
-  head = head || 7;
-  const a = Math.atan2(y1 - y0, x1 - x0);
-  const len = Math.hypot(x1 - x0, y1 - y0);
-  if (len < 1) return;
-  ctx.strokeStyle = color;
-  ctx.fillStyle = color;
-  ctx.lineWidth = lw || 1.6;
-  ctx.beginPath();
-  ctx.moveTo(x0, y0);
-  ctx.lineTo(x1 - Math.cos(a) * head * 0.8, y1 - Math.sin(a) * head * 0.8);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(x1, y1);
-  ctx.lineTo(x1 - head * Math.cos(a - 0.4), y1 - head * Math.sin(a - 0.4));
-  ctx.lineTo(x1 - head * Math.cos(a + 0.4), y1 - head * Math.sin(a + 0.4));
-  ctx.closePath();
-  ctx.fill();
-}
-
-// wrap text (with \n and leading indentation) to at most n characters per line
-function wrap(text, n) {
-  const out = [];
-  for (const para of text.split("\n")) {
-    if (para.length <= n) {
-      out.push(para);
-      continue;
-    }
-    const indent = para.match(/^\s*/)[0].slice(0, Math.floor(n / 3));
-    let line = "";
-    for (const w of para.trim().split(/ +/)) {
-      const cand = line ? line + " " + w : indent + w;
-      if (cand.length <= n) line = cand;
-      else {
-        if (line) out.push(line);
-        line = (indent + w).slice(0, n);
-      }
-    }
-    if (line) out.push(line);
-  }
-  return out;
-}
-
-const DATA = fetch(new URL("./weight-space-lp.json", import.meta.url)).then((r) => r.json());
-
-// ---- hero: the same problem, base model vs the LP edit -------------------------
-// Two panels type out real generations. The base model reaches the answer in its
-// thinking at token ~2,400, then repeats itself until the 32,768-token limit.
+const columns = (room) => Math.floor(room / width("M", "code"));
+const boxed = (line) => line.startsWith("\\boxed{");
 
 function hero(canvas) {
-  DATA.then((D) => heroRun(canvas, D));
-}
+  const GAP = 44,
+    BAR = 14;
+  const rowsIn = (W) => (W < 600 ? 7 : 11);
+  const panelH = (W) => TITLE + rowsIn(W) * LINE + 10 + BAR + 20;
 
-function heroRun(canvas, D) {
-  const h = D.hero;
-  const LIMIT = 32768;
-  const loopCycle = h.base.tail.split("\n").slice(-4);
-  const loopText = Array.from({ length: 30 }, () => loopCycle.join("\n")).join("\n");
-  const onsetText = h.base.onset_text.split("\n").slice(0, -1).join("\n");
-  const lpEnd = h.lp.end.replace(/\n{3,}/g, "\n\n");
-  // segments: [text, kind, start s, end s, token start, token end]
-  const BASE = [
-    [h.base.intro, "text", 0.4, 3.4, 0, h.base.intro_tok],
-    [`⋯ ${fmt(h.base.onset_tok - h.base.intro_tok - 60)} tokens later ⋯`, "skip", 3.4, 3.6, h.base.intro_tok, h.base.onset_tok - 60],
-    [onsetText, "answer-think", 3.6, 5.2, h.base.onset_tok - 60, h.base.onset_tok],
-    [loopText, "loop", 5.2, 13.5, h.base.onset_tok, LIMIT],
-  ];
-  const LP = [
-    [h.lp.intro, "text", 0.4, 3.4, 0, h.lp.intro_tok],
-    [`⋯ ${fmt(h.lp.end_tok - h.lp.intro_tok)} tokens later ⋯`, "skip", 3.4, 3.6, h.lp.intro_tok, h.lp.end_tok],
-    [lpEnd, "answer", 3.6, 7.6, h.lp.end_tok, h.lp.n],
-  ];
-  const CYCLE = 17;
-  const LH = 14,
-    HEAD = 24,
-    FOOT = 40,
-    GAP = 18,
-    stackAt = 640;
-  // stacked on phones, so each panel shows fewer lines to keep the hero within one screen
-  const rowsFor = (W) => (W < stackAt ? 8 : 13);
-  const panelHFor = (W) => HEAD + rowsFor(W) * LH + 8 + FOOT;
-  let ROWS = 13,
-    panelH = panelHFor(1000);
-  let cache = { w: 0 };
-
-  function wrapped(segs, pw, ctx) {
-    ctx.font = MONO_S;
-    const n = Math.max(20, Math.floor((pw - 20) / ctx.measureText("M").width));
-    return segs.map((s) => {
-      const lines = wrap(s[0], n);
-      return { lines, chars: lines.reduce((a, l) => a + l.length + 1, 0) };
-    });
-  }
-
-  run(
-    canvas,
-    (W) => (W < stackAt ? panelHFor(W) * 2 + GAP : panelHFor(W)) + 2,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const narrow = W < stackAt;
-      ROWS = rowsFor(W);
-      panelH = panelHFor(W);
-      const pw = narrow ? W - 2 : (W - GAP) / 2;
-      if (cache.w !== pw) cache = { w: pw, base: wrapped(BASE, pw, ctx), lp: wrapped(LP, pw, ctx) };
-      const t = REDUCE ? CYCLE - 1 : (now / 1000) % CYCLE;
-
-      // the problem
-      const TOPQ = 1;
-
-      panel(1, TOPQ, "base model", BASE, cache.base, true);
-      panel(narrow ? 1 : pw + GAP, narrow ? TOPQ + panelH + GAP : TOPQ, "with the LP edit", LP, cache.lp, false);
-
-      function panel(x, y, title, segs, wr, isBase) {
-        // reveal state
-        let tokens = 0,
-          done = true;
-        const shown = [];
-        segs.forEach((s, i) => {
-          let f = seg(t, s[2], s[3]);
-          if (s[1] === "loop") f = Math.pow(f, 1.6); // speeds up as the loop takes over
-          if (f <= 0) {
-            done = false;
-            return;
-          }
-          if (f < 1) done = false;
-          tokens = lerp(s[4], s[5], f);
-          let left = Math.round(f * wr[i].chars);
-          for (const line of wr[i].lines) {
-            if (left <= 0) break;
-            shown.push({ text: line.slice(0, left), kind: s[1] });
-            left -= line.length + 1;
-          }
-        });
-
-        rrect(ctx, x, y, pw - 1, panelH, 8);
-        ctx.strokeStyle = C.line;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        label(ctx, title, x + 10, y + HEAD / 2 + 2, C.fg, SANS_B);
-        label(ctx, `${fmt(tokens)} tokens`, x + pw - 11, y + HEAD / 2 + 2, C.mute, MONO_S, "right");
-
-        // text body, scrolled to the newest line
-        const by = y + HEAD + 4;
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x + 1, by, pw - 3, ROWS * LH + 4);
-        ctx.clip();
-        const start = Math.max(0, shown.length - ROWS);
-        let loopSeen = 0;
-        shown.forEach((ln, i) => {
-          if (ln.kind === "loop") loopSeen++;
-          if (i < start) return;
-          const ly = by + (i - start) * LH + LH / 2 + 2;
-          let color = C.fg,
-            font = MONO_S;
-          if (ln.kind === "skip") color = C.mute;
-          else if (ln.kind === "loop") color = loopSeen > 4 ? rgb(HOT) : C.fg;
-          if (/\\boxed\{/.test(ln.text)) {
-            font = MONO_B;
-            color = isBase ? C.fg : rgb(COOL);
-          }
-          label(ctx, ln.text, x + 10, ly, color, font);
-        });
-        ctx.restore();
-
-        // token budget bar
-        const fy = y + HEAD + ROWS * LH + 14;
-        const bw = pw - 22;
-        rrect(ctx, x + 10, fy, bw, 6, 3);
-        ctx.fillStyle = C.line;
-        ctx.fill();
-        const frac = tokens / LIMIT;
-        rrect(ctx, x + 10, fy, bw * frac, 6, 3);
-        ctx.fillStyle = isBase ? rgb(mixc(COOL, HOT, seg(tokens, h.base.onset_tok, h.base.onset_tok + 4000))) : rgb(COOL);
-        ctx.fill();
-        const sy = fy + 21;
-        if (done) {
-          if (isBase) label(ctx, "✗  hit the 32,768-token limit, no answer", x + 10, sy, rgb(HOT), SANS_B);
-          else label(ctx, `✓  answered ${h.answer} in ${fmt(h.lp.n)} tokens`, x + 10, sy, rgb(COOL), SANS_B);
-        } else label(ctx, "token budget: 32,768", x + 10, sy, C.mute, SANS_S);
-      }
-    },
-  );
-}
-
-// ---- loop-trace: where the repeated text is, along the base model's answers ----
-
-function loopTraceAnim(canvas) {
-  DATA.then((D) => {
-    const P = D.profiles,
-      S = D.profile_stats;
-    const LIMIT = 32768,
-      RH = 13,
-      RG = 7,
-      TOP = 26,
-      LEFT = 8,
-      RIGHT = 92;
-    const CYCLE = 11;
-    run(
-      canvas,
-      () => TOP + P.length * (RH + RG) + 54,
-      (ctx, W, H, now) => {
-        const C = colors();
-        const t = REDUCE ? CYCLE : (now / 1000) % CYCLE;
-        const play = ease(seg(t, 0.3, 7.5)) * LIMIT;
-        const x0 = LEFT,
-          x1 = W - RIGHT,
-          sx = (k) => x0 + (k / LIMIT) * (x1 - x0);
-        legend(ctx, [
-          { label: "new text", c: C.line },
-          { label: "repeated text", c: rgb(HOT) },
-        ], W / 2, 9, C);
-        P.forEach((p, r) => {
-          const y = TOP + r * (RH + RG);
-          const end = Math.min(p.n, play);
-          const nb = p.bins.length;
-          for (let b = 0; b < nb; b++) {
-            const a = (b * LIMIT) / 128;
-            if (a >= end) break;
-            const z = Math.min(((b + 1) * LIMIT) / 128, end, p.n);
-            const xa = Math.floor(sx(a)),
-              bw = Math.max(1, Math.ceil(sx(z)) - xa);
-            ctx.fillStyle = C.line;
-            ctx.fillRect(xa, y, bw, RH);
-            ctx.fillStyle = rgb(HOT, clamp((p.bins[b] - 0.1) / 0.8, 0, 1));
-            ctx.fillRect(xa, y, bw, RH);
-          }
-          if (play >= p.n) {
-            if (p.cut) label(ctx, "cut off", sx(LIMIT) + 8, y + RH / 2, rgb(HOT), SANS_S);
-            else label(ctx, "✓ answered", sx(p.n) + 8, y + RH / 2, rgb(COOL), SANS_S);
-          }
-        });
-        // limit line and playhead
-        const yb = TOP + P.length * (RH + RG) - RG + 4;
-        ctx.strokeStyle = rgb(HOT, 0.6);
-        ctx.setLineDash([3, 3]);
-        ctx.beginPath();
-        ctx.moveTo(sx(LIMIT), TOP - 4);
-        ctx.lineTo(sx(LIMIT), yb);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        if (play < LIMIT) {
-          ctx.strokeStyle = C.mute;
-          ctx.beginPath();
-          ctx.moveTo(sx(play), TOP - 4);
-          ctx.lineTo(sx(play), yb);
-          ctx.stroke();
-        }
-        for (const k of [0, 8192, 16384, 24576, 32768]) {
-          label(ctx, k === 0 ? "0" : `${k / 1024}k`, sx(k), yb + 12, C.mute, SANS_S, "center");
-        }
-        label(ctx, "tokens into the answer", (x0 + x1) / 2, yb + 28, C.mute, SANS_S, "center");
-        label(
-          ctx,
-          `dev set: ${S.cut} of ${S.n} cut off`,
-          W / 2,
-          H - 8,
-          C.mute,
-          SANS_S,
-          "center",
-        );
+  DATA.then(({ hero: { base, lp } }) => {
+    const later = (tokens) => ({ text: `${fmt(tokens)} tokens later`, skip: true });
+    const loopLines = base.tail.split("\n").slice(-4);
+    const RUNS = [
+      {
+        name: "base model",
+        end: "cut off with no answer",
+        parts: [
+          { text: base.intro, until: 3, tokens: base.intro_tok },
+          { ...later(base.onset_tok - base.intro_tok), until: 3.5, tokens: base.onset_tok - 60 },
+          { text: base.onset_text.split("\n").slice(0, -1).join("\n"), until: 5, tokens: base.onset_tok },
+          { text: Array(40).fill(loopLines.join("\n")).join("\n"), until: 14, tokens: LIMIT, repeated: true },
+        ],
       },
-    );
+      {
+        name: "with the LP edit",
+        end: "answered 44",
+        parts: [
+          { text: lp.intro, until: 3, tokens: lp.intro_tok },
+          { ...later(lp.end_tok - lp.intro_tok), until: 3.5, tokens: lp.end_tok },
+          { text: lp.end.replace(/\n{3,}/g, "\n\n"), until: 8, tokens: lp.n },
+        ],
+      },
+    ];
+
+    figure(canvas, { height: (W) => (W < 600 ? 2 : 1) * panelH(W) + (W < 600 ? 22 : 0) + KEY, play: 14 * BEAT_MS }, (g, { W, t }) => {
+      const narrow = W < 600,
+        rows = rowsIn(W),
+        w = narrow ? W : (W - GAP) / 2;
+
+      RUNS.forEach(({ name, end, parts }, r) => {
+        const x = narrow ? 0 : r * (w + GAP),
+          y = narrow ? r * (panelH(W) + 22) : 0;
+        const lines = [];
+        let tokens = 0,
+          repeated = 0,
+          from = 0,
+          done = true;
+        parts.forEach(({ text, until, skip, repeated: again, tokens: upTo }, p) => {
+          const all = skip ? [{ text, skip }] : wrap(text, columns(w)).map((text) => ({ text }));
+          const part = lerp(p ? 0 : rows / all.length, 1, seg(t / BEAT_MS, from, until));
+          lines.push(...all.slice(0, Math.round(all.length * part)));
+          if (again) repeated = (upTo - tokens) * part;
+          tokens = lerp(tokens, upTo, part);
+          from = until;
+          done = part === 1;
+        });
+
+        g.title(name, x, y + 9);
+        g.data(`${fmt(tokens)} tokens`, x + w, y + 9, "right");
+        lines.slice(-rows).forEach((line, i) => {
+          const mid = y + TITLE + (i + 0.5) * LINE;
+          if (line.skip) return g.note(line.text, x + w / 2, mid, "center");
+          if (r && boxed(line.text)) g.box(x, mid - 9, width(line.text, "code") + 8, 18, { tone: "focus" });
+          g.code(line.text, x + (r && boxed(line.text) ? 4 : 0), mid);
+        });
+
+        const barY = y + TITLE + rows * LINE + 10;
+        budget(g, x, barY, w - 1, BAR, tokens - repeated, repeated);
+        g.faded(done ? 1 : 0, () => g.data(end, x, barY + BAR + 12));
+        g.note(`limit, ${fmt(LIMIT)} tokens`, x + w, barY + BAR + 12, "right");
+      });
+      g.key(TEXT_KEY);
+    });
   });
 }
 
-// ---- down-proj: Wh is a weighted sum of W's columns ---------------------------
-// Fixed W and h (illustrative values). Each step adds one term h_j w_j to the
-// output; the result holds, then the cycle restarts.
-
-function downProjAnim(canvas) {
-  const R = 10,
-    N = 8;
-  const Wm = Array.from({ length: R }, (_, i) => Array.from({ length: N }, (_, j) => clamp(gauss(i * 31 + j * 7 + 3) * 0.5, -1, 1)));
-  const HV = [0.9, -0.5, 0.2, 0.7, 0.0, -0.8, 0.4, 0.6];
-  const STEP = 0.9,
-    HOLD = 3,
-    CYCLE = N * STEP + HOLD;
-  const narrowAt = 520;
-  const cellFor = (W) => (W < narrowAt ? Math.min(28, (W - 40) / (N + 4.4)) : Math.min(32, (W - 120) / (N + 5)));
-  const TOP = 64;
-  const cellColor = (v, a) => (v >= 0 ? rgb(COOL, a) : rgb(MID, a));
-  // final output, for scaling the bars
-  const full = Array.from({ length: R }, (_, i) => HV.reduce((acc, h, j) => acc + h * Wm[i][j], 0));
-  const scale = Math.max(...full.map(Math.abs)) * 1.1;
-
-  run(
-    canvas,
-    (W) => TOP + R * cellFor(W) + 24,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? CYCLE - 0.1 : (now / 1000) % CYCLE;
-      const narrow = W < narrowAt;
-      const cell = cellFor(W);
-      const k = Math.min(N, Math.floor(t / STEP)); // terms fully added
-      const kf = k < N ? ease(seg(t - k * STEP, 0.1, STEP * 0.85)) : 0;
-      const gap = cell * (narrow ? 1.4 : 2.2);
-      const mx = (W - (N * cell + gap + cell * 3)) / 2,
-        my = TOP;
-      const ox = mx + N * cell + gap,
-        ow = cell * 3,
-        oc = ox + ow / 2;
-
-      // equation, active term highlighted
-      const terms = ["Wh", " = "];
-      for (let j = 0; j < N; j++) terms.push(`h${sub(j + 1)}w${sub(j + 1)}`, j < N - 1 ? " + " : "");
-      ctx.font = SERIF_I;
-      const tw = terms.reduce((a, s) => a + ctx.measureText(s).width, 0);
-      let ex = (W - tw) / 2;
-      // too wide to write out every term: use the summation form
-      if (tw > W - 8) label(ctx, "Wh = Σⱼ hⱼ wⱼ", W / 2, 14, C.fg, SERIF_I, "center");
-      else terms.forEach((s, i) => {
-        const j = (i - 2) / 2;
-        const active = Number.isInteger(j) && j === k && k < N;
-        const done = Number.isInteger(j) && j < k;
-        label(ctx, s, ex, 14, active ? C.fg : done ? C.fg : C.mute, active ? "italic 600 14px ui-serif, Georgia, serif" : SERIF_I);
-        ex += ctx.measureText(s).width;
-      });
-
-      // h values above each column
-      label(ctx, "h", mx - 8, my - 18, C.mute, SERIF_I, "right");
-      for (let j = 0; j < N; j++) {
-        const cx = mx + j * cell + cell / 2;
-        const v = HV[j];
-        const active = j === k && k < N;
-        const num = Math.abs(v).toFixed(1);
-        const txt = v === 0 ? "0" : (v > 0 ? "" : "−") + (narrow ? num.slice(1) : num);
-        const small = narrow ? "9.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : MONO_S;
-        label(ctx, txt, cx, my - 18, active ? C.fg : v === 0 ? C.mute : cellColor(v), active ? (narrow ? "600 " + small : MONO_B) : small, "center");
-      }
-      label(ctx, "W", mx - 8, my + (R * cell) / 2, C.mute, SERIF_I, "right");
-
-      // matrix: columns already added fade back, the active one is outlined
-      for (let j = 0; j < N; j++) {
-        const dim = j < k && k < N ? 0.35 : 1;
-        for (let i = 0; i < R; i++) {
-          const v = Wm[i][j];
-          ctx.fillStyle = cellColor(v, (Math.abs(v) * 0.85 + 0.1) * dim);
-          ctx.fillRect(mx + j * cell + 1, my + i * cell + 1, cell - 2, cell - 2);
-        }
-        if (j === k && k < N) {
-          ctx.strokeStyle = C.fg;
-          ctx.lineWidth = 1.5;
-          ctx.strokeRect(mx + j * cell + 0.5, my + 0.5, cell - 1, R * cell - 1);
-        }
-        label(ctx, `w${sub(j + 1)}`, mx + j * cell + cell / 2, my + R * cell + 12, j === k && k < N ? C.fg : C.mute, narrow ? "italic 12px ui-serif, Georgia, Cambria, Times New Roman, serif" : SERIF_I, "center");
-      }
-
-      // output: running sum, bars around a zero line
-      const out = Array.from({ length: R }, (_, i) => {
-        let acc = 0;
-        for (let j = 0; j < k; j++) acc += HV[j] * Wm[i][j];
-        if (k < N) acc += HV[k] * Wm[i][k] * kf;
-        return acc;
-      });
-      label(ctx, narrow ? "Wh" : "Wh  (added to x)", oc, my - 18, C.mute, SANS_S, "center");
-      for (let i = 0; i < R; i++) {
-        ctx.fillStyle = C.soft;
-        ctx.fillRect(ox, my + i * cell + 1, ow, cell - 2);
-        const w = (Math.abs(out[i]) / scale) * (ow / 2);
-        ctx.fillStyle = cellColor(out[i], 0.9);
-        ctx.fillRect(out[i] >= 0 ? oc : oc - w, my + i * cell + 4, w, cell - 8);
-      }
-      ctx.strokeStyle = C.mute;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(oc, my);
-      ctx.lineTo(oc, my + R * cell);
-      ctx.stroke();
-
-      // the scaled column in flight: h_k * w_k
-      if (k < N && HV[k] !== 0) {
-        const fx = lerp(mx + k * cell, oc - cell / 2, kf);
-        ctx.globalAlpha = 1 - kf * 0.8;
-        for (let i = 0; i < R; i++) {
-          const v = Wm[i][k] * HV[k];
-          ctx.fillStyle = cellColor(v, Math.min(1, Math.abs(v)) * 0.85 + 0.1);
-          ctx.fillRect(fx + 2, my + i * cell + 3, cell - 4, cell - 6);
-        }
-        ctx.globalAlpha = 1;
-      }
-    },
-  );
+function budget(g, x, y, w, h, fresh, repeated) {
+  const at = w / LIMIT;
+  const cells = [
+    { w: fresh * at, tone: "focus" },
+    { w: repeated * at, tone: "wrong" },
+    { w: (LIMIT - fresh - repeated) * at },
+  ];
+  g.strip(x, y, h, cells.filter((cell) => cell.w > 0));
 }
-const sub = (n) => String(n).replace(/\d/g, (d) => "₀₁₂₃₄₅₆₇₈₉"[d]);
 
-// ---- loop-direction: the residual stream drifts along one direction as a loop starts -----
-// Illustration, not measured data.
+function loopTraceFigure(canvas) {
+  const ROW = 24,
+    BAR = 16,
+    REPEATED = 0.5;
+  DATA.then(({ profiles }) => {
+    const answers = profiles.map(({ bins, n }) => {
+      const runs = [];
+      bins.forEach((share, b) => {
+        const tone = share > REPEATED ? "wrong" : "focus",
+          end = Math.min(n, ((b + 1) * LIMIT) / 128);
+        if (runs.at(-1)?.tone === tone) runs.at(-1).end = end;
+        else runs.push({ tone, from: runs.at(-1)?.end ?? 0, end });
+      });
+      return { runs, n };
+    });
 
-function loopDirectionAnim(canvas) {
-  const theta = 0.3;
-  const U = [Math.cos(theta), Math.sin(theta)];
-  const prod = Array.from({ length: 140 }, (_, i) => [gauss(i * 3 + 1) * 0.75, gauss(i * 3 + 2) * 0.55]);
-  const LOOP_C = [3.3 * U[0], 3.3 * U[1]];
-  // a trace: wanders inside the productive cloud, then drifts along u and gets stuck
-  const trace = [];
-  let p = [-0.6, 0.3];
-  for (let i = 0; i < 70; i++) {
-    if (i < 26) p = [p[0] * 0.8 + gauss(i * 9 + 5) * 0.32, p[1] * 0.8 + gauss(i * 9 + 6) * 0.26];
-    else if (i < 40) {
-      const f = (i - 25) / 14;
-      p = [lerp(p[0], LOOP_C[0], 0.22 * f + 0.05) + gauss(i * 9 + 5) * 0.08, lerp(p[1], LOOP_C[1], 0.22 * f + 0.05) + gauss(i * 9 + 6) * 0.08];
-    } else p = [LOOP_C[0] + gauss(i * 9 + 5) * 0.18, LOOP_C[1] + gauss(i * 9 + 6) * 0.15];
-    trace.push({ p, loop: i >= 32 });
+    figure(canvas, { height: () => answers.length * ROW + 18 + KEY, play: 8.5 * BEAT_MS }, (g, { W, t }) => {
+      const at = (W - 1) / LIMIT,
+        now = ease(seg(t, 0.5 * BEAT_MS, 8.5 * BEAT_MS)) * LIMIT;
+      answers.forEach(({ runs, n }, i) => {
+        const y = i * ROW + 1;
+        const cells = runs.filter((run) => run.from < now).map(({ tone, from, end }) => ({ tone, w: (Math.min(end, now) - from) * at }));
+        const filled = Math.min(n, now);
+        if (filled < LIMIT) cells.push({ w: (LIMIT - filled) * at });
+        g.strip(0, y, BAR, cells);
+        if (n < LIMIT && now >= n) g.data("answered", n * at + 8, y + BAR / 2 + 1);
+      });
+      const axis = answers.length * ROW + 8;
+      g.data("0", 0, axis);
+      g.data(fmt(LIMIT / 2), W / 2, axis, "center");
+      g.data(`${fmt(LIMIT)} tokens`, W, axis, "right");
+      g.key(TEXT_KEY);
+    });
+  });
+}
+
+const gauss = (n) => Math.sqrt(-2 * Math.log(Math.max(1e-6, hash(n)))) * Math.cos(2 * Math.PI * hash(n + 0.5));
+const cloud = (count, [cx, cy], [sx, sy], seed) =>
+  Array.from({ length: count }, (_, i) => [cx + clamp(gauss(seed + i * 3), -2, 2) * sx, cy + clamp(gauss(seed + i * 3 + 1), -2, 2) * sy]);
+const average = (points) => [0, 1].map((k) => points.reduce((sum, p) => sum + p[k], 0) / points.length);
+
+function loopDirectionFigure(canvas) {
+  const productive = cloud(70, [0, 0], [0.62, 0.4], 1),
+    looping = cloud(34, [3.1, 0.85], [0.28, 0.2], 400);
+  const means = [average(productive), average(looping)];
+  const LEAVES = 16,
+    ARRIVES = 22,
+    STEPS = 32;
+  const steps = [[-0.6, 0.3]];
+  for (let i = 1; i < STEPS; i++) {
+    const home = [3.1, 0.85].map((v) => v * seg(i, LEAVES, ARRIVES)),
+      reach = lerp(0.3, 0.13, seg(i, LEAVES, ARRIVES));
+    steps.push(steps[i - 1].map((v, d) => lerp(v, home[d], i < LEAVES ? 0.2 : 0.75) + clamp(gauss(1300 + 3 * i + d), -1.7, 1.7) * reach * (d ? 0.75 : 1)));
   }
-  const CYCLE = 13;
-  // fit the plot to its points, leaving room for the formula above and the labels below
-  const pts = [...prod, ...trace.map((d) => d.p)];
-  const xs = pts.map((q) => q[0]),
-    ys = pts.map((q) => q[1]);
-  const [x0, x1, y0, y1] = [Math.min(...xs) - 0.2, Math.max(...xs) + 0.2, Math.min(...ys) - 0.2, Math.max(...ys) + 0.2];
-  const TOPPAD = 14,
-    BOTPAD = 34;
-  run(
-    canvas,
-    // tall enough for the plot to use the full width, capped on wide screens
-    (W) => Math.min(320, Math.round(((W - 16) / (x1 - x0)) * (y1 - y0) + TOPPAD + BOTPAD)),
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? CYCLE - 0.5 : (now / 1000) % CYCLE;
-      const S = Math.min((W - 16) / (x1 - x0), (H - TOPPAD - BOTPAD) / (y1 - y0));
-      const cx = W / 2 - ((x0 + x1) / 2) * S,
-        cy = TOPPAD + (H - TOPPAD - BOTPAD) / 2 + ((y0 + y1) / 2) * S;
-      const X = (q) => [cx + q[0] * S, cy - q[1] * S];
+  const STEP = 0.28 * BEAT_MS,
+    MOVED = steps.length * STEP;
+  const scale = (W) => Math.min(118, W / 5.2);
 
-      for (const q of prod) {
-        const [x, y] = X(q);
-        ctx.fillStyle = rgb(COOL, 0.28);
-        ctx.beginPath();
-        ctx.arc(x, y, 2.4, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      const n = Math.floor(seg(t, 0.5, 7.5) * trace.length);
-      ctx.lineWidth = 1;
-      ctx.strokeStyle = rgb([140, 135, 130], 0.5);
-      ctx.beginPath();
-      for (let i = 0; i < n; i++) {
-        const [x, y] = X(trace[i].p);
-        i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
-      }
-      ctx.stroke();
-      for (let i = 0; i < n; i++) {
-        const [x, y] = X(trace[i].p);
-        ctx.fillStyle = trace[i].loop ? rgb(HOT) : rgb(COOL);
-        ctx.beginPath();
-        ctx.arc(x, y, i === n - 1 ? 4 : 2.8, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      label(ctx, "productive tokens", X([0, 0])[0], H - 20, rgb(COOL), SANS_S, "center");
-      if (n > 45) label(ctx, "looping tokens", X(LOOP_C)[0], X([0, LOOP_C[1] - 0.75])[1], rgb(HOT), SANS_S, "center");
+  figure(canvas, { height: (W) => Math.round(2.15 * scale(W)) + 22, play: MOVED + 1.3 * BEAT_MS }, (g, { W, t }) => {
+    const s = scale(W),
+      at = ([x, y]) => [W / 2 + (x - 1.2) * s, (1.3 - y) * s];
+    for (const p of productive) g.circle(...at(p));
+    for (const p of looping) g.dot(...at(p), 2.5);
 
-      // difference of means
-      const f = ease(seg(t, 8, 9.5));
-      if (f > 0) {
-        const mP = prod.reduce((a, q) => [a[0] + q[0] / prod.length, a[1] + q[1] / prod.length], [0, 0]);
-        const L = trace.filter((d) => d.loop).map((d) => d.p);
-        const mL = L.reduce((a, q) => [a[0] + q[0] / L.length, a[1] + q[1] / L.length], [0, 0]);
-        const [ax, ay] = X(mP),
-          [bx, by] = X(mL);
-        ctx.globalAlpha = f;
-        arrow(ctx, ax, ay, lerp(ax, bx, f), lerp(ay, by, f), C.fg, 2, 9);
-        for (const [x, y, c] of [[ax, ay, COOL], [bx, by, HOT]]) {
-          ctx.beginPath();
-          ctx.arc(x, y, 5, 0, Math.PI * 2);
-          ctx.fillStyle = C.bg;
-          ctx.fill();
-          ctx.strokeStyle = rgb(c);
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-        label(ctx, "u = mean(looping) − mean(productive)", (ax + bx) / 2 - 24, Math.max(10, Math.min(ay, by) - 30), C.fg, SANS_B, "center");
-        ctx.globalAlpha = 1;
-      }
-    },
-  );
+    const k = Math.min(steps.length - 1, Math.floor(t / STEP)),
+      token = steps[k].map((v, d) => lerp(steps[Math.max(0, k - 1)][d], v, ease(seg(t, k * STEP, (k + 0.8) * STEP))));
+    g.line([...steps.slice(0, k), token].map(at));
+    g.circle(...at(token), 6, "focus");
+
+    const grow = ease(seg(t, MOVED, MOVED + BEAT_MS));
+    if (grow > 0) {
+      const [from, to] = means.map(at);
+      const tip = [lerp(from[0], to[0], grow), lerp(from[1], to[1], grow)];
+      g.vector(from, tip, { heavy: true });
+      g.faded(appear(t, MOVED + BEAT_MS), () => g.symbol("u", (from[0] + to[0]) / 2, (from[1] + to[1]) / 2 - 15, "center"));
+    }
+    const names = Math.round(2.15 * s) + 12;
+    g.data("productive tokens", at([0, 0])[0], names, "center");
+    g.data("looping tokens", at([3.1, 0])[0], at([0, 0.42])[1] + 14, "center");
+  });
 }
 
-// ---- flip: subtracting α times a column's component along u ---------------------
+function downProjFigure(canvas) {
+  const H_VALUES = [0.9, -0.5, 0.2, 0.7, 0, -0.8, 0.4, 0.6],
+    COLS = H_VALUES.length,
+    ROWS = 10;
+  const COLUMNS = H_VALUES.map((_, j) => Array.from({ length: ROWS }, (_, i) => clamp(0.5 * gauss(i * 31 + j * 7 + 3), -1, 1)));
+  const scaled = COLUMNS.map((column, j) => column.map((value) => value * H_VALUES[j]));
+  const sums = scaled.reduce((sums, column) => [...sums, column.map((value, i) => sums.at(-1)[i] + value)], [Array(ROWS).fill(0)]);
+  const largest = Math.max(...sums.flat().map(Math.abs));
 
-function flipAnim(canvas) {
-  const A = 1.0,
-    B = 1.5; // column w = a·u + b·(orthogonal)
-  // keyframes: [time s, alpha]
-  const KF = [[0, 0], [1.2, 0], [2.4, 1], [4.2, 1], [6.4, 6], [9.4, 6], [10.6, 0]];
-  const CYCLE = 10.6;
-  const alphaAt = (t) => {
-    for (let i = 1; i < KF.length; i++) if (t <= KF[i][0]) return lerp(KF[i - 1][1], KF[i][1], ease(seg(t, KF[i - 1][0], KF[i][0])));
-    return 0;
-  };
-  run(
-    canvas,
-    () => 230,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? 8 : (now / 1000) % CYCLE;
-      const al = alphaAt(t);
-      const S = Math.min((W - 40) / 7.4, 62);
-      const ox = W / 2 + 1.9 * S,
-        oy = 172;
-      const X = (u, v) => [ox + u * S, oy - v * S];
+  const EACH = 1.3 * BEAT_MS,
+    LEAVES = 0.15 * EACH,
+    LANDS = 0.6 * EACH,
+    ADDED = 0.9 * EACH;
+  const SUM_LINE = 24,
+    H_TO_W = 8,
+    NAMES = 26;
+  const sub = (j) => "₁₂₃₄₅₆₇₈"[j],
+    term = (j) => `h${sub(j)}w${sub(j)}`;
 
-      label(ctx, "wⱼ  →  wⱼ − α (uᵀwⱼ) u", W / 2, 16, C.fg, SERIF_I, "center");
-      // u axis
-      ctx.strokeStyle = C.line;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(X(-5.6, 0)[0], oy);
-      ctx.lineTo(X(1.8, 0)[0], oy);
-      ctx.stroke();
-      arrow(ctx, ox, oy, X(1, 0)[0], oy, rgb(HOT), 2.4, 8);
-      if (X(1, 0)[0] + 110 < W) label(ctx, "u (loop direction)", X(1, 0)[0] + 6, oy + 14, rgb(HOT), SANS_S, "left");
-      else label(ctx, "u", X(1, 0)[0] + 4, oy - 10, rgb(HOT), SERIF_I, "left");
+  const narrow = (W) => W < 520,
+    cellIn = (W) => (narrow(W) ? Math.min(21, Math.floor((W - NAMES) / 15.2)) : Math.min(32, Math.floor((W - NAMES) / 17.9))),
+    top = (W) => SUM_LINE * (narrow(W) ? 2 : 1) + 8 + CELL + H_TO_W;
 
-      // original column, faded
-      const [gx, gy] = X(A, B);
-      ctx.setLineDash([3, 3]);
-      ctx.globalAlpha = 0.5;
-      arrow(ctx, ox, oy, gx, gy, C.mute, 1.2, 6);
-      ctx.globalAlpha = 1;
-      ctx.setLineDash([]);
+  figure(canvas, { height: (W) => top(W) + ROWS * cellIn(W) + 20 + KEY, play: COLS * EACH }, (g, { W, t }) => {
+    const cell = cellIn(W),
+      tall = ROWS * cell,
+      barsW = cell * (narrow(W) ? 4 : 5.5),
+      gaps = narrow(W) ? [1.3 * cell, 0.8 * cell] : [2.2 * cell, 1.2 * cell];
+    const x0 = Math.round((W - NAMES - (COLS + 1) * cell - gaps[0] - gaps[1] - barsW) / 2) + NAMES,
+      y0 = top(W),
+      slotX = x0 + COLS * cell + gaps[0],
+      barsX = slotX + cell + gaps[1],
+      zero = snap(barsX + barsW / 2);
+    const k = Math.min(COLS - 1, Math.floor(t / EACH)),
+      since = t - k * EACH;
+    const inPlay = (j) => ({ tone: j === k ? "focus" : "plain", shade: (k ? appear(since, 0) : 1) - appear(since, EACH - 300) });
+    const column = (x, values) => values.forEach((value, i) => g.value(x + cell / 2, y0 + (i + 0.5) * cell, value, cell / 2 - 2));
 
-      // edited column
-      const comp = A * (1 - al);
-      const [wx, wy] = X(comp, B);
-      ctx.strokeStyle = C.mute;
-      ctx.setLineDash([2, 3]);
-      ctx.beginPath();
-      ctx.moveTo(wx, wy);
-      ctx.lineTo(wx, oy);
-      ctx.stroke();
-      ctx.setLineDash([]);
-      // its component along u
-      ctx.strokeStyle = comp >= 0 ? rgb(HOT) : rgb(COOL);
-      ctx.lineWidth = 5;
-      ctx.lineCap = "round";
-      ctx.beginPath();
-      ctx.moveTo(ox, oy + 12);
-      ctx.lineTo(wx, oy + 12);
-      ctx.stroke();
-      ctx.lineCap = "butt";
-      arrow(ctx, ox, oy, wx, wy, C.fg, 2, 8);
-      label(ctx, "wⱼ", wx + (comp >= 0 ? 8 : -8), wy - 6, C.fg, SERIF_I, comp >= 0 ? "left" : "right");
+    const perLine = narrow(W) ? COLS / 2 : COLS;
+    for (let first = 0; first < COLS; first += perLine) {
+      const y = 11 + (first / perLine) * SUM_LINE,
+        plus = 20,
+        lead = g.width("Wh =", "symbol") + 10;
+      let x = (W - lead - perLine * (g.width(term(0), "symbol") + plus) + plus) / 2 + lead;
+      g.symbol(first ? "+" : "Wh =", x - 10, y, "right");
+      for (let j = first; j < first + perLine; j++) {
+        const w = g.width(term(j), "symbol");
+        if (j === k) g.faded(inPlay(j).shade, () => g.shaded(x - 4, y - 11, w + 8, 22));
+        g.symbol(term(j), x, y);
+        if (j + 1 < first + perLine) g.symbol("+", x + w + plus / 2, y, "center");
+        x += w + plus;
+      }
+    }
 
-      label(ctx, `α = ${al.toFixed(1)}`, W / 2, 42, C.fg, MONO, "center");
-      label(ctx, "component along u", ox, oy + 28, C.mute, SANS_S, "center");
-    },
-  );
+    g.symbol("h", x0 - 10, y0 - H_TO_W - CELL / 2, "right");
+    g.strip(x0, y0 - H_TO_W - CELL, CELL, H_VALUES.map((h, j) => ({ w: cell, text: narrow(W) ? num(h).replace("0.", ".") : num(h), ...inPlay(j) })));
+    g.symbol("W", x0 - 10, y0 + tall / 2, "right");
+    g.strip(x0, y0, tall, COLUMNS.map((_, j) => ({ w: cell, ...inPlay(j) })));
+    COLUMNS.forEach((values, j) => {
+      column(x0 + j * cell, values);
+      g.symbol(`w${sub(j)}`, x0 + (j + 0.5) * cell, y0 + tall + 13, "center");
+    });
+
+    g.box(slotX, y0, cell, tall);
+    g.symbol(term(k && since < LEAVES ? k - 1 : k), slotX + cell / 2, y0 + tall + 13, "center");
+    const moved = ease(seg(since, LEAVES, LANDS)),
+      multiplied = ease(seg(since, LEAVES, lerp(LEAVES, LANDS, 0.7)));
+    if (k && since < LEAVES) g.faded(1 - seg(since, 0, LEAVES), () => column(slotX, scaled[k - 1]));
+    if (moved > 0) {
+      const x = lerp(x0 + k * cell, slotX, moved);
+      g.box(x, y0, cell, tall, inPlay(k));
+      column(x, COLUMNS[k].map((value, i) => lerp(value, scaled[k][i], multiplied)));
+    }
+
+    const added = ease(seg(since, LANDS, ADDED));
+    sums[k].forEach((sum, i) => {
+      const w = (lerp(sum, sums[k + 1][i], added) / largest) * (barsW / 2);
+      if (Math.abs(w) > 0.5) g.bar(Math.min(zero, zero + w), y0 + (i + 0.5) * cell, Math.abs(w), { tone: "focus" });
+    });
+    g.line([[zero, y0], [zero, y0 + tall]]);
+    g.symbol("Wh", zero, y0 + tall + 13, "center");
+    g.key([["dot", "positive"], ["circle", "negative"]]);
+  });
 }
 
-// ---- timeline: Astra's run, phase by phase -------------------------------------
+function flipFigure(canvas) {
+  const STOPS = [0, 1, 6],
+    TOP = 22,
+    MOVE = 2 * BEAT_MS,
+    REST = 1.5 * BEAT_MS;
+
+  figure(canvas, { height: (W) => TOP + Math.round(1.35 * unit(W)) + 46, play: 2 * (MOVE + REST) }, (g, { W, t }) => {
+    const a = unit(W),
+      ox = Math.round(W / 2 + 1.85 * a),
+      oy = TOP + Math.round(1.35 * a);
+    const along = (alpha) => ox + (1 - alpha) * a;
+    const first = ease(seg(t, REST, REST + MOVE)),
+      second = ease(seg(t, 2 * REST + MOVE, 2 * (REST + MOVE)));
+    const alpha = first + 5 * second,
+      foot = along(alpha);
+
+    g.line([[along(6.5), snap(oy)], [ox + 1.5 * a, snap(oy)]]);
+    for (const stop of STOPS) {
+      const x = along(stop);
+      g.line([[ox, oy], [x, TOP]], { dashed: true });
+      g.line([[snap(x), TOP], [snap(x), oy]], { dashed: true });
+      g.data(`α = ${stop}`, x, 9, "center");
+    }
+    g.vector([ox, oy], [foot, TOP], { heavy: true });
+    if (Math.abs(foot - ox) > 2) g.box(Math.min(ox, foot), oy + 5, Math.abs(foot - ox), 12, { tone: "focus" });
+    ["a", "0", "−5a"].forEach((name, i) => g.symbol(name, along(STOPS[i]), oy + 32, "center"));
+    g.head([ox, snap(oy)], [ox + 1.5 * a, snap(oy)]);
+    g.symbol("u", ox + 1.5 * a + 8, oy);
+  });
+  function unit(W) {
+    return Math.min(84, (W - 60) / 7.3);
+  }
+}
 
 const PASS_H = [0.13, 0.22, 0.26, 0.41, 2.13, 2.4, 2.64, 2.83, 3.0, 3.35, 3.78, 4.18, 4.8, 4.83, 5.28, 5.56, 5.59, 5.64, 6.08, 6.74, 7.39, 7.61, 7.88, 8.04, 8.08, 8.1, 8.41, 8.54, 8.67, 8.97, 9.52, 9.54, 9.84, 10.35, 10.69, 10.99, 11.22, 11.48, 11.89, 12.18, 12.5, 12.8, 13.07, 13.42, 13.88, 14.28, 14.58, 14.97, 15.26, 20.28];
-const END_H = 20.35;
-const PHASES = [
-  { a: 0, b: 0.26, name: "find u", sub: "15 min · 3 passes", c: HOT },
-  { a: 0.26, b: 2.33, name: "pick layers", sub: "2 passes", c: MID },
-  { a: 2.33, b: 10.03, name: "find v", sub: "~8 h · 28 passes", c: COOL },
-  { a: 10.03, b: END_H, name: "confirm", sub: "17 passes", c: [170, 165, 158] },
-];
-function timelineAnim(canvas, lp) {
-  const CYCLE = lp ? 9 : 12;
-  const TH = 128;
-  run(
-    canvas,
-    () => (lp ? 170 : TH),
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? CYCLE - 0.5 : (now / 1000) % CYCLE;
-      const x0 = 12,
-        x1 = W - 12;
-      const sx = (h) => x0 + (h / END_H) * (x1 - x0);
-      const narrow = W < 560;
+const FOUND_U = 0.26,
+  PICKED = 2.33,
+  FROZEN = 10.03,
+  OUTAGE = [15.3, 20.0],
+  END = 20.35;
+const STAGE = 26,
+  NAMES = 84;
 
-      if (lp) return timelineLP(ctx, W, H, t, C, (h) => x0 + (h / 13.5) * (x1 - x0), x0, x1);
-
-      const play = REDUCE ? END_H : ease(seg(t, 0.3, 9)) * END_H;
-      const BY = 58,
-        BH = 16;
-      const hatch = (x, y, w, h) => {
-        ctx.save();
-        ctx.beginPath();
-        ctx.rect(x, y, w, h);
-        ctx.clip();
-        ctx.strokeStyle = rgb([255, 255, 255], 0.7);
-        ctx.lineWidth = 2;
-        for (let hx = x - h; hx < x + w; hx += 7) {
-          ctx.beginPath();
-          ctx.moveTo(hx, y + h);
-          ctx.lineTo(hx + h, y);
-          ctx.stroke();
-        }
-        ctx.restore();
-      };
-
-      // bar
-      for (const p of PHASES) {
-        ctx.fillStyle = rgb(p.c, 0.18);
-        ctx.fillRect(sx(p.a), BY, sx(p.b) - sx(p.a) - 1, BH);
-        const e = Math.min(play, p.b);
-        if (e > p.a) {
-          ctx.fillStyle = rgb(p.c, 0.85);
-          ctx.fillRect(sx(p.a), BY, sx(e) - sx(p.a) - (e === p.b ? 1 : 0), BH);
-        }
-      }
-      hatch(sx(15.3), BY, sx(20.0) - sx(15.3), BH); // the outage, explained in the legend
-
-      // pass ticks
-      let passes = 0;
-      PASS_H.forEach((h) => {
-        if (h > play) return;
-        passes++;
-        ctx.fillStyle = C.fg;
-        ctx.fillRect(sx(h) - 0.5, BY - 7, 1.2, 5);
-      });
-
-      // legend: the two short phases, and the outage
-      const keys = [
-        { c: PHASES[0].c, txt: narrow ? "find u: 15 min" : `find u: ${PHASES[0].sub}` },
-        { c: PHASES[1].c, txt: narrow ? "pick layers: 2 h" : `pick layers: ${PHASES[1].sub}` },
-        { c: PHASES[3].c, txt: "4.7 h outage", hatch: true },
-      ];
-      let kx = x0;
-      ctx.font = SANS_S;
-      for (const k of keys) {
-        ctx.fillStyle = rgb(k.c, 0.85);
-        rrect(ctx, kx, 31, 10, 10, 2);
-        ctx.fill();
-        if (k.hatch) hatch(kx, 31, 10, 10);
-        label(ctx, k.txt, kx + 15, 36, C.mute, SANS_S);
-        ctx.font = SANS_S;
-        kx += 15 + ctx.measureText(k.txt).width + 14;
-      }
-
-      // the two long phases, named under the bar
-      PHASES.slice(2).forEach((p) => {
-        if (play < p.a) return;
-        const cx = (sx(p.a) + sx(p.b)) / 2;
-        label(ctx, p.name, cx, BY + BH + 14, rgb(p.c), SANS_B, "center");
-        label(ctx, p.sub, cx, BY + BH + 29, C.mute, SANS_S, "center");
-      });
-
-      // clock
-      const hh = Math.floor(play),
-        mm = Math.floor((play - hh) * 60);
-      label(ctx, `${hh}:${String(mm).padStart(2, "0")} elapsed`, x0, 14, C.fg, MONO);
-      label(ctx, `pass ${passes}/50`, x1, 14, C.fg, MONO, "right");
-
-      // the freeze
-      if (play > 10.03) {
-        ctx.strokeStyle = C.fg;
-        ctx.setLineDash([2, 3]);
-        ctx.beginPath();
-        ctx.moveTo(sx(10.03), BY - 10);
-        ctx.lineTo(sx(10.03), H - 4);
-        ctx.stroke();
-        ctx.setLineDash([]);
-        label(ctx, "edit frozen", sx(10.03) + 5, H - 9, C.fg, SANS_S);
-      }
-    },
-  );
-}
-
-function timelineLP(ctx, W, H, t, C, sx, x0, x1) {
-  const f = REDUCE ? 1 : ease(seg(t, 2, 4.5));
-  const rows = [
-    { y: 34, name: "Astra" },
-    { y: 104, name: "LP" },
-  ];
-  const BH = 16;
-  label(ctx, rows[0].name, x0, rows[0].y - 12, C.fg, SANS_B);
-  label(ctx, rows[1].name, x0, rows[1].y - 12, C.fg, SANS_B);
-  // Astra: the full run up to the freeze
-  const astra = PHASES.slice(0, 3);
-  for (const p of astra) {
-    ctx.fillStyle = rgb(p.c, 0.85);
-    ctx.fillRect(sx(p.a), rows[0].y, sx(p.b) - sx(p.a) - 1, BH);
-  }
-  label(ctx, "~8 h, 28 passes", (sx(2.33) + sx(10.03)) / 2, rows[0].y + BH / 2 + 1, "#fff", SANS_B, "center");
-  label(ctx, W < 520 ? "+17 more" : "+ 17 confirmation passes", sx(10.03) + 6, rows[0].y + BH / 2 + 1, C.mute, SANS_S);
-  // LP: same u and layers, then the v phase collapses to one solve
-  for (const p of astra.slice(0, 2)) {
-    ctx.fillStyle = rgb(p.c, 0.35);
-    ctx.fillRect(sx(p.a), rows[1].y, sx(p.b) - sx(p.a) - 1, BH);
-  }
-  const vEnd = lerp(10.03, 2.33 + 1 / 60, f);
-  ctx.fillStyle = rgb(COOL, 0.85);
-  ctx.fillRect(sx(2.33), rows[1].y, Math.max(3, sx(vEnd) - sx(2.33)), BH);
-  if (f > 0.95) {
-    arrow(ctx, sx(2.33) + 50, rows[1].y + BH + 18, sx(2.33) + 3, rows[1].y + BH / 2 + 2, C.fg, 1.2, 6);
-    label(ctx, "LP solves, ~1 min each", sx(2.33) + 54, rows[1].y + BH + 19, C.fg, SANS_B);
-  }
-  label(ctx, "(from Astra)", (sx(0) + sx(2.33)) / 2, rows[1].y + BH + 12, C.mute, SANS_S, "center");
-  for (const h of [0, 2, 4, 6, 8, 10]) label(ctx, `${h}h`, sx(h), H - 8, C.mute, SANS_S, "center");
-}
-
-// ---- l1-corner: why the L1 objective gives a sparse v ---------------------------
-
-function l1Anim(canvas) {
-  // constraints a·v <= b in (v1, v2)
-  const CON = [
-    { a: [1, 0.3], b: -1, kind: "loop", name: "looping", lt: 0.93, dx: 7, al: "left" },
-    { a: [0.8, -0.5], b: -1, kind: "loop", name: "looping", lt: 0.9, dx: -7, al: "right" },
-    { a: [0.2, 1], b: 0.6, kind: "prod", name: "productive", lt: 0.02, dx: 2, dy: -10, al: "left" },
-    { a: [-0.2, -1], b: 0.6, kind: "prod" },
-  ];
-  const BOX = [-2.6, 1.4, -1.7, 1.7];
-  let poly = [[BOX[0], BOX[2]], [BOX[1], BOX[2]], [BOX[1], BOX[3]], [BOX[0], BOX[3]]];
-  for (const c of CON) poly = clip(poly, c);
-  // L1 minimum: at a polygon vertex or where the polygon crosses an axis
-  const cand = poly.slice();
-  for (let i = 0; i < poly.length; i++) {
-    const p = poly[i],
-      q = poly[(i + 1) % poly.length];
-    for (const ax of [0, 1]) {
-      if ((p[ax] <= 0 && q[ax] >= 0) || (p[ax] >= 0 && q[ax] <= 0)) {
-        const s = p[ax] === q[ax] ? 0 : p[ax] / (p[ax] - q[ax]);
-        cand.push([lerp(p[0], q[0], s), lerp(p[1], q[1], s)]);
-      }
-    }
-  }
-  let best = cand[0];
-  for (const c of cand) if (Math.abs(c[0]) + Math.abs(c[1]) < Math.abs(best[0]) + Math.abs(best[1])) best = c;
-  const rStar = Math.abs(best[0]) + Math.abs(best[1]);
-
-  const CYCLE = 12;
-  run(
-    canvas,
-    (W) => Math.min(340, Math.max(260, W * 0.55)),
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? CYCLE - 0.5 : (now / 1000) % CYCLE;
-      const S = Math.min((W - 30) / (BOX[1] - BOX[0]), (H - 40) / (BOX[3] - BOX[2]));
-      const cx = W / 2 - ((BOX[0] + BOX[1]) / 2) * S,
-        cy = (H - 14) / 2;
-      const X = (p) => [cx + p[0] * S, cy - p[1] * S];
-
-      // axes
-      ctx.strokeStyle = C.line;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(...X([BOX[0], 0]));
-      ctx.lineTo(...X([BOX[1], 0]));
-      ctx.moveTo(...X([0, BOX[2]]));
-      ctx.lineTo(...X([0, BOX[3]]));
-      ctx.stroke();
-      label(ctx, "v₁", X([BOX[1], 0])[0] + 6, X([0, 0])[1], C.mute, SANS_S);
-      label(ctx, "v₂", X([0, BOX[3]])[0] + 6, X([0, BOX[3]])[1] + 8, C.mute, SANS_S);
-
-      // feasible region
-      const fr = ease(seg(t, 4.2, 5));
-      if (fr > 0) {
-        ctx.fillStyle = rgb(COOL, 0.16 * fr);
-        ctx.beginPath();
-        poly.forEach((p, i) => (i ? ctx.lineTo(...X(p)) : ctx.moveTo(...X(p))));
-        ctx.closePath();
-        ctx.fill();
-        if (fr > 0.6) {
-          const m = poly.reduce((a, p) => [a[0] + p[0] / poly.length, a[1] + p[1] / poly.length], [0, 0]);
-          label(ctx, "feasible", X([m[0] - 0.4, m[1]])[0], X(m)[1], rgb(COOL), SANS_S, "center");
-        }
-      }
-      // constraint lines appear one by one
-      CON.forEach((c, i) => {
-        const a = ease(seg(t, 0.4 + Math.min(i, 2) * 1.2, 1.2 + Math.min(i, 2) * 1.2));
-        if (a <= 0) return;
-        const pts = lineInBox(c, BOX);
-        if (!pts) return;
-        ctx.globalAlpha = a;
-        ctx.strokeStyle = c.kind === "loop" ? rgb(HOT) : rgb(COOL);
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(...X(pts[0]));
-        ctx.lineTo(...X(pts[1]));
-        ctx.stroke();
-        if (c.name) {
-          const [lx, ly] = X([lerp(pts[0][0], pts[1][0], c.lt), lerp(pts[0][1], pts[1][1], c.lt)]);
-          label(ctx, c.name, lx + (c.dx || 0), ly + (c.dy || 0), ctx.strokeStyle, SANS_S, c.al);
-        }
-        ctx.globalAlpha = 1;
-      });
-      // L1 diamond grows until it touches the region
-      const g = seg(t, 5.4, 8);
-      if (g > 0) {
-        const r = rStar * ease(g);
-        ctx.strokeStyle = C.fg;
-        ctx.lineWidth = 1.5;
-        ctx.fillStyle = rgb([150, 145, 140], 0.08);
-        ctx.beginPath();
-        [[r, 0], [0, r], [-r, 0], [0, -r]].forEach((p, i) => (i ? ctx.lineTo(...X(p)) : ctx.moveTo(...X(p))));
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-        label(ctx, `|v₁| + |v₂| = ${r.toFixed(2)}`, W / 2, H - 8, C.fg, MONO_S, "center");
-      }
-      if (t > 8.1) {
-        const [bx, by] = X(best);
-        ctx.beginPath();
-        ctx.arc(bx, by, 5, 0, Math.PI * 2);
-        ctx.fillStyle = C.fg;
-        ctx.fill();
-      }
-    },
-  );
-}
-
-function clip(poly, c) {
-  const f = (p) => c.a[0] * p[0] + c.a[1] * p[1] - c.b;
-  const out = [];
-  for (let i = 0; i < poly.length; i++) {
-    const p = poly[i],
-      q = poly[(i + 1) % poly.length];
-    const fp = f(p),
-      fq = f(q);
-    if (fp <= 0) out.push(p);
-    if (fp * fq < 0) {
-      const s = fp / (fp - fq);
-      out.push([lerp(p[0], q[0], s), lerp(p[1], q[1], s)]);
-    }
-  }
-  return out;
-}
-function lineInBox(c, B) {
-  const pts = [];
-  const [a1, a2] = c.a;
-  if (Math.abs(a2) > 1e-9)
-    for (const x of [B[0], B[1]]) {
-      const y = (c.b - a1 * x) / a2;
-      if (y >= B[2] && y <= B[3]) pts.push([x, y]);
-    }
-  if (Math.abs(a1) > 1e-9)
-    for (const y of [B[2], B[3]]) {
-      const x = (c.b - a2 * y) / a1;
-      if (x > B[0] && x < B[1]) pts.push([x, y]);
-    }
-  if (pts.length < 2) return null;
-  pts.sort((p, q) => p[0] - q[0]);
-  return [pts[0], pts[pts.length - 1]];
-}
-
-// ---- dose: the steering vector at three strengths -------------------------------
-
-function doseAnim(canvas) {
-  DATA.then((D) => {
-    const DOSES = [
-      { k: "half", x: 0.5, l: "0.5×", dev: 51.6 },
-      { k: "one", x: 1, l: "1×", dev: 57.8 },
-      { k: "two", x: 2, l: "2×", dev: 31.2 },
-    ];
-    const STEP = 4.5,
-      CYCLE = STEP * 3;
-    const LH = 14,
-      ROWS = 10;
-    run(
-      canvas,
-      () => 78 + ROWS * LH + 46,
-      (ctx, W, H, now) => {
-        const C = colors();
-        const t = REDUCE ? STEP + 1 : (now / 1000) % CYCLE;
-        const i = Math.floor(t / STEP);
-        const local = t - i * STEP;
-        const d = DOSES[i],
-          r = D.dose[d.k];
-        // dose axis
-        const ax0 = 40,
-          ax1 = W - 40,
-          // on narrow screens the three strengths are evenly spaced so their labels don't collide
-          sx = W < 520 ? (x) => lerp(ax0, ax1, { 0.5: 0.12, 1: 0.5, 2: 0.88 }[x]) : (x) => lerp(ax0, ax1, x / 2.5);
-        ctx.strokeStyle = C.line;
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.moveTo(ax0, 34);
-        ctx.lineTo(ax1, 34);
-        ctx.stroke();
-        label(ctx, "steering strength", W / 2, 10, C.mute, SANS_S, "center");
-        const prev = DOSES[(i + 2) % 3];
-        const mx = REDUCE ? sx(d.x) : lerp(sx(i === 0 ? d.x : prev.x), sx(d.x), ease(local / 0.6));
-        DOSES.forEach((q, j) => {
-          const on = j === i;
-          const c = q.k === "one" ? rgb(COOL) : rgb(HOT);
-          ctx.beginPath();
-          ctx.arc(sx(q.x), 34, on ? 0 : 4, 0, Math.PI * 2);
-          ctx.fillStyle = C.mute;
-          ctx.fill();
-          label(ctx, q.l, sx(q.x), 52, on ? c : C.mute, on ? SANS_B : SANS, "center");
-          label(ctx, `dev ${q.dev}%`, sx(q.x), 66, C.mute, SANS_S, "center");
-        });
-        ctx.beginPath();
-        ctx.arc(mx, 34, 7, 0, Math.PI * 2);
-        ctx.fillStyle = d.k === "one" ? rgb(COOL) : rgb(HOT);
-        ctx.fill();
-
-        // the generation's last lines
-        const by = 82;
-        rrect(ctx, 1, by, W - 2, ROWS * LH + 14, 8);
-        ctx.strokeStyle = C.line;
-        ctx.lineWidth = 1;
-        ctx.stroke();
-        ctx.font = MONO_S;
-        const n = Math.floor((W - 24) / ctx.measureText("M").width);
-        const lines = wrap(r.tail, n).filter((l) => l.trim()).slice(-ROWS);
-        const fade = REDUCE ? 1 : ease(seg(local, 0.3, 0.9));
-        ctx.globalAlpha = fade;
-        lines.forEach((l, j) => {
-          const boxed = /\\boxed\{/.test(l);
-          const c = d.k === "half" ? rgb(HOT) : boxed ? (r.correct ? rgb(COOL) : rgb(HOT)) : C.fg;
-          label(ctx, l, 12, by + 10 + j * LH + LH / 2, c, boxed ? MONO_B : MONO_S);
-        });
-        ctx.globalAlpha = 1;
-        const msg =
-          d.k === "half"
-            ? "✗ no answer"
-            : `${r.correct ? "✓" : "✗"} answered ${r.pred} in ${fmt(r.n)} tokens`;
-        label(ctx, msg, 4, H - 12, d.k === "one" ? rgb(COOL) : rgb(HOT), SANS_B);
-        label(ctx, "GSM8K training problem", W - 4, H - 12, C.mute, SANS_S, "right");
-      },
-    );
+function mixed(g, text, x, y) {
+  text.split("*").forEach((part, i) => {
+    const type = i % 2 ? "symbol" : "data";
+    g[type](part, x, y);
+    x += g.width(part, type);
   });
 }
 
-// ---- benchmarks: grouped bars -------------------------------------------------
+function stage(g, at, y, [from, to], now) {
+  const w = at(to) - at(from),
+    done = seg(now, from, to) * w;
+  g.strip(at(from), y - 7, 14, [{ w: done, tone: "focus" }, { w: w - done }].filter((cell) => cell.w > 0));
+}
 
-function benchAnim(canvas) {
-  const MODELS = [
-    { l: "Base model", c: () => "#cfcac4" },
-    { l: "Astra's edit (130k weights)", c: (C) => C.fg },
-    { l: "LP, Astra's direction (16k)", c: () => rgb(COOL) },
-    { l: "LP, heuristic direction (16k)", c: () => rgb(COOL, 0.5) },
+function hours(g, { W, y, until, every }) {
+  const at = (h) => NAMES + (h / until) * (W - NAMES - 1);
+  g.line([[NAMES, snap(y)], [W, snap(y)]]);
+  for (let h = 0; h <= until; h += every) {
+    g.line([[snap(at(h)), y], [snap(at(h)), y + 4]]);
+    g.data(h ? `${h} h` : "0", at(h), y + 14, h + every > until && at(h) > W - 20 ? "right" : "center");
+  }
+  return at;
+}
+
+function timelineFigure(canvas) {
+  const ROWS = 5,
+    BOTTOM = ROWS * STAGE;
+  figure(canvas, { height: () => BOTTOM + 22, play: 8.5 * BEAT_MS }, (g, { W, t }) => {
+    const at = hours(g, { W, y: BOTTOM, until: END, every: 5 });
+    const now = ease(seg(t, 0.5 * BEAT_MS, 8.5 * BEAT_MS)) * END;
+    const middle = (row) => (row + 0.5) * STAGE - 2;
+    ["find *u*", "pick layers", "find *v*", "confirm", "passes"].forEach((name, row) => mixed(g, name, 0, middle(row)));
+    g.line([[snap(at(FROZEN)), 0], [snap(at(FROZEN)), BOTTOM]], { dashed: true });
+    g.note("edit frozen", at(FROZEN) + 8, STAGE / 2 - 2);
+    [[0, 0, FOUND_U], [1, FOUND_U, PICKED], [2, PICKED, FROZEN], [3, FROZEN, OUTAGE[0]], [3, OUTAGE[1], END]].forEach(([row, ...span]) => stage(g, at, middle(row), span, now));
+    g.data("15 min", at(FOUND_U) + 8, middle(0));
+    g.data("2 h", at(PICKED) + 8, middle(1));
+    g.data("8 h", at(FROZEN) + 8, middle(2));
+    g.data("10 h", at(FROZEN) - 8, middle(3), "right");
+    const gapY = snap(middle(3));
+    g.line([[at(OUTAGE[0]), gapY], [at(OUTAGE[1]), gapY]], { dashed: true });
+    g.note("outage", (at(OUTAGE[0]) + at(OUTAGE[1])) / 2, gapY - 11, "center");
+
+    const passY = middle(4);
+    for (const h of PASS_H) if (h <= now) g.line([[snap(at(h)), passY - 6], [snap(at(h)), passY + 6]]);
+  });
+}
+
+function timelineLPFigure(canvas) {
+  const ROWS = 4,
+    BOTTOM = ROWS * STAGE,
+    SOLVES = 2 / 60;
+  figure(canvas, { height: () => BOTTOM + 22, play: 8.5 * BEAT_MS }, (g, { W, t }) => {
+    const at = hours(g, { W, y: BOTTOM, until: FROZEN, every: 2 });
+    const now = seg(t, 0.5 * BEAT_MS, 8.5 * BEAT_MS) * FROZEN;
+    const middle = (row) => (row + 0.5) * STAGE - 2;
+    ["find *u*", "pick layers", "*v*, by Astra", "*v*, by LP"].forEach((name, row) => mixed(g, name, 0, middle(row)));
+    [[0, FOUND_U], [FOUND_U, PICKED], [PICKED, FROZEN], [PICKED, PICKED + SOLVES]].forEach((span, row) => stage(g, at, middle(row), span, now));
+    if (now >= PICKED + SOLVES) g.data("about 1 min per solve", at(PICKED) + 12, middle(3));
+  });
+}
+
+const CONSTRAINTS = [
+  { a: [1, 0.3], b: -1 },
+  { a: [0.8, -0.5], b: -1 },
+  { a: [0.2, 1], b: 0.6 },
+  { a: [-0.2, -1], b: 0.6 },
+];
+const VIEW = { x: [-3.2, 1.5], y: [-1.5, 1.5] };
+
+function keepSide(polygon, { a, b }) {
+  const over = (p) => a[0] * p[0] + a[1] * p[1] - b;
+  return polygon.flatMap((p, i) => {
+    const q = polygon[(i + 1) % polygon.length],
+      [fp, fq] = [over(p), over(q)];
+    const cut = fp / (fp - fq);
+    return [...(fp <= 0 ? [p] : []), ...(fp * fq < 0 ? [[lerp(p[0], q[0], cut), lerp(p[1], q[1], cut)]] : [])];
+  });
+}
+
+function boundary({ a, b }) {
+  const points = [
+    ...VIEW.x.map((x) => [x, (b - a[0] * x) / a[1]]).filter(([, y]) => y >= VIEW.y[0] && y <= VIEW.y[1]),
+    ...VIEW.y.map((y) => [(b - a[1] * y) / a[0], y]).filter(([x]) => x > VIEW.x[0] && x < VIEW.x[1]),
   ];
-  const GROUPS = [
-    { l: "GSM8K test", v: [14.1, 68.2, 69.6, 65.4] },
-    { l: "MATH-500", v: [7.0, 50.9, 51.7, 47.8] },
-    { l: "Unseen train set", v: [12.1, 53.3, 56.6, 54.9] },
-    { l: "IFEval (strict)", v: [22.9, 61.9, 59.7, 60.4] },
+  return points.sort((p, q) => p[0] - q[0]);
+}
+
+function l1Figure(canvas) {
+  const corners = [[VIEW.x[0], VIEW.y[0]], [VIEW.x[1], VIEW.y[0]], [VIEW.x[1], VIEW.y[1]], [VIEW.x[0], VIEW.y[1]]];
+  const feasible = CONSTRAINTS.reduce(keepSide, corners);
+  const onAxis = CONSTRAINTS.slice(0, 2).map(({ a, b }) => b / a[0]);
+  const touch = Math.min(...onAxis);
+  const NAME = 66;
+  const scale = (W) => Math.min(92, (W - NAME) / (VIEW.x[1] - VIEW.x[0]));
+
+  figure(canvas, { height: (W) => Math.round((VIEW.y[1] - VIEW.y[0]) * scale(W)) + 2, play: 4.3 * BEAT_MS }, (g, { W, t }) => {
+    const s = scale(W),
+      left = (W - NAME - (VIEW.x[1] - VIEW.x[0]) * s) / 2;
+    const at = ([x, y]) => [left + (x - VIEW.x[0]) * s, 1 + (VIEW.y[1] - y) * s];
+    const axis = (from, to) => g.line([at(from).map(snap), at(to).map(snap)]);
+
+    g.area(feasible.map(at));
+    axis([VIEW.x[0], 0], [VIEW.x[1], 0]);
+    axis([0, VIEW.y[0]], [0, VIEW.y[1]]);
+    g.symbol("v₁", at([VIEW.x[1], 0])[0] + 5, at([0, 0])[1]);
+    g.symbol("v₂", at([0, 0])[0] + 7, at([0, VIEW.y[1]])[1] + 9);
+    const ends = CONSTRAINTS.map((c) => boundary(c).map(at));
+    for (const line of ends) g.line(line);
+    g.note("looping", ends[0][0][0] - 6, 9, "right");
+    g.note("looping", ends[1][0][0] + 14, ends[1][0][1] - 9);
+    for (const [, [x, y]] of ends.slice(2)) g.note("productive", x + 6, y);
+    const middle = at(average(feasible));
+    g.data("feasible", middle[0] - 8, middle[1] - 14, "center");
+
+    const r = Math.abs(touch) * ease(seg(t, 0.8 * BEAT_MS, 4 * BEAT_MS));
+    if (r > 0) g.line([[r, 0], [0, r], [-r, 0], [0, -r], [r, 0]].map(at), { heavy: true });
+    g.faded(appear(t, 4 * BEAT_MS), () => {
+      const [x, y] = at([touch, 0]);
+      g.dot(x, y, 4);
+      g.symbol("v₂ = 0", x - 9, y - 13, "right");
+    });
+  });
+}
+
+function benchmarksFigure(canvas) {
+  const MODELS = ["base model", "Astra’s edit", "LP, Astra’s *u*", "LP, heuristic *u*"];
+  const BENCHMARKS = [
+    { name: "GSM8K test", scores: [14.1, 68.2, 69.6, 65.4] },
+    { name: "MATH-500", scores: [7.0, 50.9, 51.7, 47.8] },
+    { name: "unseen training", scores: [12.1, 53.3, 56.6, 54.9] },
+    { name: "IFEval", scores: [22.9, 61.9, 59.7, 60.4] },
   ];
-  run(
-    canvas,
-    (W) => (W < 560 ? 330 : 290),
-    (ctx, W, H, now) => {
-      const C = colors();
-      const g = REDUCE ? 1 : ease(seg(now / 1000, 0.2, 1.6));
-      const narrow = W < 560;
-      // legend in two rows
-      ctx.font = SANS;
-      const half = narrow ? 2 : 4;
-      [MODELS.slice(0, half), MODELS.slice(half)].forEach((row, r) => {
-        if (row.length) legend(ctx, row.map((m) => ({ label: m.l, c: m.c(C) })), W / 2, 10 + r * 18, C);
+  const ROW = 23,
+    GROUP = TITLE + MODELS.length * ROW,
+    NAME = 112,
+    SCORE = 34,
+    FULL = 75;
+  const perRow = (W) => (W < 560 ? 2 : 4);
+
+  figure(canvas, { height: (W) => (4 / perRow(W)) * (GROUP + 16) - 16 }, (g, { W }) => {
+    const across = perRow(W),
+      each = (W - NAME + 16) / across,
+      full = each - 16 - SCORE;
+    BENCHMARKS.forEach(({ name, scores }, b) => {
+      const x = NAME + (b % across) * each,
+        y = Math.floor(b / across) * (GROUP + 16);
+      const long = (score) => (score / FULL) * full;
+      g.title(name, x, y + 9);
+      scores.forEach((score, m) => {
+        const mid = y + TITLE + (m + 0.5) * ROW - 2;
+        if (b % across === 0) mixed(g, MODELS[m], 0, mid);
+        g.bar(x, mid, long(score), { tone: m ? "focus" : "plain" });
+        g.data(score.toFixed(1), x + long(score) + 6, mid);
       });
-      const top = narrow ? 52 : 34,
-        bot = H - 30;
-      const sy = (v) => lerp(bot, top + 10, v / 80);
-      ctx.strokeStyle = C.line;
-      ctx.lineWidth = 1;
-      for (const v of [0, 20, 40, 60, 80]) {
-        ctx.beginPath();
-        ctx.moveTo(30, sy(v));
-        ctx.lineTo(W - 4, sy(v));
-        ctx.stroke();
-        label(ctx, `${v}`, 24, sy(v), C.mute, SANS_S, "right");
-      }
-      const gw = (W - 40) / GROUPS.length;
-      const bw = Math.min(26, (gw - 16) / 4);
-      GROUPS.forEach((G, i) => {
-        const gx = 34 + i * gw + (gw - bw * 4) / 2;
-        G.v.forEach((v, j) => {
-          const x = gx + j * bw,
-            y = sy(v * g);
-          ctx.fillStyle = MODELS[j].c(C);
-          ctx.fillRect(x + 1, y, bw - 2, bot - y);
-          if (g > 0.98 && bw > 17) label(ctx, v.toFixed(0), x + bw / 2, y - 8, C.mute, SANS_S, "center");
+      const baseX = snap(x + long(scores[0]));
+      g.line([[baseX, y + TITLE + 1.5 * ROW - 14], [baseX, y + GROUP - 2]], { dashed: true });
+    });
+  });
+}
+
+function doseFigure(canvas) {
+  const GAP = 20,
+    PAD = 9,
+    CHAR_MS = 0.02 * BEAT_MS,
+    START = 0.8 * BEAT_MS;
+  const narrow = (W) => W < 560,
+    pageW = (W) => (narrow(W) ? W - 1 : (W - 1 - 2 * GAP) / 3);
+
+  DATA.then(({ dose }) => {
+    const wrapped = (W) => dose.map(({ text }) => wrap(text, columns(pageW(W) - 2 * PAD)));
+    const rows = (W) => Math.max(...wrapped(W).slice(1).map((lines) => lines.length));
+    const pageH = (W) => rows(W) * LINE + 2 * PAD,
+      panelH = (W) => TITLE + pageH(W) + CELL + 2;
+    const ends = dose.map(({ text }) => START + text.length * CHAR_MS);
+
+    figure(canvas, { height: (W) => (narrow(W) ? 3 * panelH(W) + 2 * GAP : panelH(W)), play: Math.max(...ends) + BEAT_MS }, (g, { W, t }) => {
+      const w = pageW(W),
+        pages = wrapped(W);
+      dose.forEach(({ strength, tokens, correct, answer }, i) => {
+        const x = narrow(W) ? 0 : i * (w + GAP),
+          y = narrow(W) ? i * (panelH(W) + GAP) : 0,
+          ended = appear(t, ends[i] + 0.3 * BEAT_MS);
+        g.title(strength, x, y + 9);
+        g.faded(ended, () => g.data(`${fmt(tokens)} tokens`, x + w, y + 9, "right"));
+        g.box(x, y + TITLE, w, pageH(W));
+
+        let left = Math.max(0, Math.floor((t - START) / CHAR_MS));
+        const lines = pages[i].map((text) => {
+          const shown = Math.min(left, text.length);
+          left = Math.max(0, left - text.length - 1);
+          return { text, shown };
         });
-        label(ctx, G.l, 34 + i * gw + gw / 2, bot + 14, C.fg, narrow ? SANS_S : SANS, "center");
+        const reached = lines.findLastIndex(({ shown }) => shown > 0),
+          top = Math.max(0, reached - rows(W) + 1);
+        lines.slice(top, top + rows(W)).forEach(({ text, shown }, r) => written(g, text, shown, x + PAD, y + TITLE + PAD + (r + 0.5) * LINE));
+        g.box(x, y + TITLE + pageH(W), w, CELL, { text: answer, type: "title", tone: correct ? "focus" : "wrong", alpha: ended });
       });
-      label(ctx, "accuracy, %", 2, top - 2, C.mute, SANS_S);
-    },
-  );
+    });
+  });
 }
 
-// ---- dispatch ---------------------------------------------------------------
-
-const ANIMS = {
-  "loop-trace": loopTraceAnim,
-  "down-proj": downProjAnim,
-  "loop-direction": loopDirectionAnim,
-  flip: flipAnim,
-  timeline: (c) => timelineAnim(c, false),
-  "timeline-lp": (c) => timelineAnim(c, true),
-  "l1-corner": l1Anim,
-  dose: doseAnim,
-  benchmarks: benchAnim,
-};
-
-for (const c of document.querySelectorAll("[data-hero-canvas]")) hero(c);
-for (const c of document.querySelectorAll("[data-anim]")) {
-  const fn = ANIMS[c.getAttribute("data-anim")];
-  if (fn) fn(c);
-}
+mount({
+  hero,
+  "loop-trace": loopTraceFigure,
+  "loop-direction": loopDirectionFigure,
+  "down-proj": downProjFigure,
+  flip: flipFigure,
+  timeline: timelineFigure,
+  "timeline-lp": timelineLPFigure,
+  "l1-corner": l1Figure,
+  benchmarks: benchmarksFigure,
+  dose: doseFigure,
+});

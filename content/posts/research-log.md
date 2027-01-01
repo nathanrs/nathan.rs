@@ -2,6 +2,7 @@
 title: "Local SGD and DiLoCo Research Musings"
 date: 2025-10-14T10:54:27-05:00
 tags: ["Systems & Performance"]
+script: "/js/research-log.js"
 ---
 
 > Here are some notes I wrote over this topic. I've switched my master's thesis to a different topic, but there were many interesting research directions I found in this area.
@@ -80,27 +81,15 @@ For variants that mask communication with computation, it leads to a higher requ
 
 To first understand HALoS, we need to first understand [Async Local-SGD](https://arxiv.org/abs/2401.09135) (also known as Async DiLoCo). Essentially, instead of each worker synchronizing every $H$ steps, instead when they finish, they independently push their updates to a parameter server without waiting on others.
 
-```mermaid
-graph TD
-  A(Parameter Server)
-  A <-->|Async Updates| B[Worker 1]
-  A <-->|Async Updates| C[Worker 2]
-  A <-->|Async Updates| D[Worker 3]
-  A <-->|Async Updates| E[Worker 4]
-```
+<!-- anim: four workers of different speeds fill their local steps and send updates to one server, whose version goes up with each -->
+<figure><canvas data-anim="async-sgd" style="--height: 136px" role="img" aria-label="Four workers under one parameter server. Each takes four local steps at its own speed, sends its update and starts again from the newest version. The slowest worker's update is several versions behind when it arrives."></canvas><figcaption><i>Fig. 1.</i> Async Local-SGD. By the time a slow worker finishes, the server has moved on.</figcaption></figure>
 
 While this means we don't suffer synchronization costs, we now suffer from staleness because we are applying each worker's outer-update step individually and synchronously instead of taking one step using the average. This makes parameter drift (gradients being applied when the loss landscape has changed) which can lead to convergence issues.
 
 HALoS doesn't directly address the staleness issue. Instead, it focuses on minimizing computation idle time. HALoS introduces *Local Parameter Servers (LPS)* within each region and a *global parameter server (GPS)* which merges updates across regions. One way to think about it is that we are running multiple instances of Async Local-SGD, each having multiple workers within the same region. We treat each LPS as a worker in Async Local-SGD and have another parameter server (the GPS) which they send updates to.
 
-```mermaid
-graph TD
-  A(GPS)
-  A <-->|Async Updates| B[LPS 1]
-  A <-->|Async Updates| C[LPS 2]
-  A <-->|Async Updates| D[LPS 3]
-  A <-->|Async Updates| E[LPS 4]
-```
+<!-- anim: workers send to their region's server often, and the regional servers send to the global one rarely -->
+<figure><canvas data-anim="halos" style="--height: 182px" role="img" aria-label="A global parameter server over four local parameter servers, each with three workers. Workers send updates to their local server often. Local servers exchange parameters with the global one less often."></canvas><figcaption><i>Fig. 2.</i> HALoS. Workers update their local parameter server (LPS) often, and each LPS syncs with the global one less often.</figcaption></figure>
 
 At this layer though, when a LPS communicates with the GPS, because of the lower bandwidth and increased latency, the LPS continues to apply updates from its workers. When it receives the updated parameters from the GPS, it merges it with its updated local parameters instead of replacing them.
 
@@ -122,14 +111,19 @@ Both of these papers introduce a method where they scale the number of inner ste
 
 In Async DiLoCo, they have an ablation study which looks at how varying worker speeds affect the perplexity of their algorithm. For the first 3 algorithms just take more wall-clock time because each suffers from the straggler effect (but training is the exact same). The naive Async DiLoCo implementation (same number of worker steps) and the improved version (better optimizer + scaled worker steps to match speed) both seem to also not be impacted by heterogeneous worker speed.
 
+<figure>
+<figcaption><i>Table 1.</i> Perplexity as worker speeds vary.</figcaption>
+
 Level of heterogeneity | no | slight | moderate | very
---- | --- | --- | --- | ---
+--- | ---: | ---: | ---: | ---:
 Pretrained (24K) | 61.64 | 61.64 | 61.64 | 61.64 
 Finetune (4× batch size) | 42.47 | 42.47 | 42.47 | 42.47 
 DiLoCo (Douillard et al., 2023) | 41.35 | 41.35 | 41.35 | 41.35 
 --- | --- | --- | --- | ---
 Async. DiLoCo | 44.27 | 44.38 | 44.29 | 44.27 
 Async. DN + DyLU (ours) | **41.27** | **41.27** | **41.09** | **41.13**
+
+</figure>
 
 I found this strange. In the naive Async DiLoCo implementation, a worker that is twice as slow will apply outer-gradients that are twice as stale, since each worker takes the same number of inner steps. In an earlier part of the paper, they found that just the inherent staleness, which comes from applying individual worker updates sequentially instead of averaging them and applying it once, lead to "considerable performance drops." So I would have imagined that significantly increasing staleness for certain workers would have *some* impact on convergence.
 

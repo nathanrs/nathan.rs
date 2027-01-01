@@ -78,15 +78,23 @@ But before we seriously got started, we needed to do Back-of-The-Napkin Math™ 
 ### Numbers, Numbers, Numbers
 Below is a list of the TPS and Time-Per-Output-Token (TPOT) for a few popular models (including Cognition's new agentic search models):
 
+<figure>
+<figcaption><i>Table 1.</i> Output speed of a few popular models.</figcaption>
+
 Model               | TPS   | TPOT
----                 | ---   | ---
+---                 | ---:  | ---:
 GPT-5 Codex         | 43    | 23.3 ms
 Claude Sonnet 4.5   | 69    | 14.5 ms
 Claude Haiku 4.5    | 142   | 7.0 ms
 SWE-grep            | 682   | 1.5 ms
 SWE-grep-mini       | 2858  | 0.35 ms
 
+</figure>
+
 And here is a list of approximate round-trip latency (RTT) between two datacenters based on location:
+
+<figure>
+<figcaption><i>Table 2.</i> Approximate round-trip latency between datacenters.</figcaption>
 
 Scenario                        | RTT
 ---                             | ---
@@ -95,6 +103,8 @@ Inter-region, same coast        | 10–20 ms
 Inter-region, cross-coast       | 60–80 ms
 US ↔ Europe (trans-Atlantic)    | 70–120 ms
 US ↔ Asia (trans-Pacific)       | 120–200+ ms
+
+</figure>
 
 The additional latency when including the client varies widely, but we can assume an additional 20-50 ms to the round trip time.
 

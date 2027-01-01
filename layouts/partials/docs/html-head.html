@@ -3,33 +3,31 @@ Made with Book Theme
 https://github.com/alex-shpak/hugo-book
 {{ "-->" | safeHTML }}
 
+{{- $description := or .Description .Summary .Site.Params.description | plainify | htmlUnescape | truncate 160 | replaceRE `\s*#\s*` `: ` }}
+
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<script>document.documentElement.classList.add('js');</script>
-<meta name="description" content="{{ or .Description .Summary .Site.Params.description | plainify | htmlUnescape | truncate 160 | replaceRE `\s*#\s*` `: ` }}">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#343a40">
-<meta name="color-scheme" content="light dark">
+<meta name="description" content="{{ $description }}">
+<meta name="theme-color" content="#ffffff">
 
-{{ partial "opengraph.html" . }}
+<meta property="og:title" content="{{ .Title }}">
+<meta property="og:type" content="{{ if .IsPage }}article{{ else }}website{{ end }}">
+<meta property="og:url" content="{{ .Permalink }}">
+<meta property="og:description" content="{{ $description }}">
 
-<title>{{ partial "docs/title" . }}</title>
+<title>{{ .Title }}</title>
 <link rel="icon" href="{{ "favicon.png" | relURL }}">
 
 <link rel="canonical" href="{{ .Permalink }}">
 
-{{- $styles := resources.Get "book.css" | css.Build (dict "minify" true "target" (slice "chrome115" "firefox116" "ios16.4" "safari16.4")) | resources.Fingerprint }}
-<link rel="stylesheet" href="{{ $styles.RelPermalink }}" {{ template "integrity" $styles }}>
+{{- $styles := resources.Get "book.css" | css.Build (dict "minify" true "externals" (slice "/katex/*") "target" (slice "chrome115" "firefox116" "ios16.4" "safari16.4")) | resources.Fingerprint }}
+<link rel="stylesheet" href="{{ $styles.RelPermalink }}">
 
-<!-- KaTeX: loaded on all post pages; auto-renders math in the body.
-     Fonts are only fetched by the browser when math actually renders. -->
-{{- if eq .Type "posts" -}}
-  <link rel="stylesheet" href="{{ "katex/katex.min.css" | relURL }}" />
-  <script defer src="{{ "katex/katex.min.js" | relURL }}"></script>
-  {{- with resources.Get "katex.json" | minify -}}
-  <script defer src="{{ "katex/auto-render.min.js" | relURL }}" onload="renderMathInElement(document.body, {{ .Content | safeJS }});"></script>
-  {{- end -}}
-{{- end -}}
+{{- if eq .Type "posts" }}
+<link rel="stylesheet" href="{{ "katex/katex.min.css" | relURL }}">
+<script defer src="{{ "katex/katex.min.js" | relURL }}"></script>
+<script defer src="{{ "katex/auto-render.min.js" | relURL }}" onload="renderMathInElement(document.body, {{ (resources.Get "katex.json" | minify).Content | safeJS }});"></script>
+{{- end }}
 
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-1Y735N717D"></script>
 <script>
@@ -40,13 +38,6 @@ https://github.com/alex-shpak/hugo-book
 	gtag('config', 'G-1Y735N717D');
 </script>
 
-<!-- RSS -->
-{{- with .OutputFormats.Get "rss" -}}
-  {{ printf `<link rel="%s" type="%s" href="%s" title="%s" />` .Rel .MediaType.Type .Permalink $.Site.Title | safeHTML }}
-{{ end -}}
-
-{{- define "integrity" -}}
-  {{- if (urls.Parse .Permalink).Host -}}
-    integrity="{{ .Data.Integrity }}" crossorigin="anonymous"
-  {{- end -}}
-{{- end -}}
+{{ with .OutputFormats.Get "rss" -}}
+<link rel="{{ .Rel }}" type="{{ .MediaType.Type }}" href="{{ .Permalink }}" title="{{ $.Site.Title }}">
+{{- end }}

@@ -3,72 +3,15 @@
 <head>
   {{ partial "docs/html-head" . }}
 </head>
-{{- $isPost := and (eq .Kind "page") (eq .Type "posts") -}}
-<body dir="ltr" class="site-modern book-kind-{{ .Kind }} book-type-{{ .Type }}{{ with .Layout }} book-layout-{{ . }}{{ end }}{{ if $isPost }} site-post-page{{ end }}">
-  {{ template "theme-toggle" . }}
+<body>
   <header class="site-top-nav">
     {{ partial "docs/top-nav" . }}
   </header>
-  <main class="{{ if $isPost }}post-shell{{ else }}site-page-shell{{ end }}">
-    {{ template "main" . }}
+  <main class="{{ if eq .Type "posts" }}post-shell{{ else }}site-page-shell{{ end }}">
+    {{ block "main" . }}{{ end }}
   </main>
   <footer class="site-footer">
     © {{ now.Format "2006" }} Nathan Barry · <a href="{{ "index.xml" | relURL }}">RSS</a>
   </footer>
-  {{ template "scripts" . }}
-
 </body>
 </html>
-
-{{ define "theme-toggle" }}
-<script>
-  (function() {
-    var stored = localStorage.getItem('theme');
-    var systemDark = window.matchMedia('(prefers-color-scheme: dark)');
-    var isLight = stored ? stored === 'light' : !systemDark.matches;
-    if (isLight) document.documentElement.classList.add('light-mode');
-    systemDark.addEventListener('change', function(e) {
-      if (localStorage.getItem('theme')) return;
-      document.documentElement.classList.toggle('light-mode', !e.matches);
-      updateIcons();
-    });
-    function updateIcons() {
-      var isLight = document.documentElement.classList.contains('light-mode');
-      document.querySelectorAll('.theme-toggle').forEach(function(btn) {
-        if (btn.textContent.length > 2) {
-          btn.textContent = isLight ? '☾ Dark Mode' : '☼ Light Mode';
-        } else {
-          btn.textContent = isLight ? '☾' : '☼';
-        }
-      });
-    }
-    document.addEventListener('DOMContentLoaded', function() {
-      updateIcons();
-      document.querySelectorAll('.theme-toggle').forEach(function(btn) {
-        btn.addEventListener('click', function() {
-          document.documentElement.classList.toggle('light-mode');
-          localStorage.setItem('theme', document.documentElement.classList.contains('light-mode') ? 'light' : 'dark');
-          updateIcons();
-        });
-      });
-    });
-  })();
-</script>
-{{ end }}
-
-{{ define "scripts" }}
-  <!-- TOC Scroll Tracking -->
-  {{ with resources.Get "toc-scroll.js" | resources.Minify }}
-    <script>{{ .Content | safeJS }}</script>
-  {{ end }}
-  {{ with resources.Get "post-enhancements.js" | resources.Minify }}
-    <script>{{ .Content | safeJS }}</script>
-  {{ end }}
-
-{{ end }}
-
-{{ define "main" }}
-  <article class="markdown book-article">
-    {{- .Content -}}
-  </article>
-{{ end }}

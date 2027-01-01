@@ -4,7 +4,8 @@ date: 2025-10-20
 tags: ["Language Models"]
 featured: true
 hero: "/js/roberta-diffusion.js"
-heroHeight: 218
+heroHeight: 198px
+heroPhoneHeight: 322px
 ---
 
 A while back, Google DeepMind unveiled [Gemini Diffusion](https://deepmind.google/models/gemini-diffusion/), an experimental language model that generates text using diffusion. Unlike traditional GPT-style models that generate one word at a time, Gemini Diffusion creates whole blocks of text by refining random noise step-by-step.
@@ -124,7 +125,7 @@ def diffusion_collator(examples):
     return batch
 ```
 
-For inference, we start with an input that is a tensor of size 256 (since we are generating blocks of 256 tokens). The first 16 positions are the token ids that correspond to the prompt, and the last 240 are just `<MASK>` tokens. We iterate through the denoising schedule, and at each step, we generate a prediction and then remask the sequence again. The process looks like this:
+For inference, we start with an input that is a tensor of size 256 (since we are generating blocks of 256 tokens). The first 16 positions are the token ids that correspond to the prompt, and the last 240 are just `<MASK>` tokens. We iterate through the denoising schedule, and at each step, we generate a prediction and then remask the sequence again.[^3] The process looks like this:
 
 ```
 Step 0: [PREFIX] <mask> <mask> <mask> <mask> <mask> ...     (100% masked)
@@ -134,7 +135,7 @@ Step 2: [PREFIX] will begin <mask> greater control ...      (80% masked)
 Step 10: [PREFIX] will begin to assert greater control ...  (0% masked)
 ```
 
-Simplified code for generation looks like:[^3]
+Simplified code for generation looks like:[^4]
 
 ```python
 # Generate text through iterative denoising
@@ -161,31 +162,14 @@ for step, mask_prob in enumerate(mask_probs):
         input_ids[0, PREFIX_LEN:][mask_indices] = tokenizer.mask_token_id
 ```
 
-Here is an example output generation of the fine-tuned model after training on an H200 for 30 minutes (the first line is the initial prompt):
+Below is a comparison between our diffusion model, after training on an H200 for 30 minutes, and GPT-2:
 
-```
-Following their victory in the French and Indian War, Britain began to
-assert greater...
+<!-- anim: both outputs written at 1.5 times their real speeds, over a bar of each one’s running time -->
+<figure><canvas data-anim="roberta-vs-gpt" style="--height: 610px; --phone-height: 736px" role="img" aria-label="RoBERTa diffusion and GPT-2 continuing the same prompt, played at 1.5 times real speed. RoBERTa fills in masked tokens over 10 steps in about 13 seconds; GPT-2 writes left to right and finishes in about 9 seconds."></canvas><figcaption><i>Fig. 1.</i> Both models continuing the same prompt, at 1.5× speed. Words decoded in the latest step are gray.</figcaption></figure>
 
-...dominion over Europe beginning about the early 19th. There conflict
-took place on the island, between British and Irish Ireland. British
-officials administered British Ireland, a Celtic empire under the control
-of the Irish nationalist authorities, defined as a dominion of Britain.
-As the newly Fortic states acquired independent and powerful status, many
-former English colonies played their part in this new, British @-@
-controlled colonial system. Following this period the Non @-@
-Parliamentaryist Party won its influence in Britain in 1890, led by the
-support of settlers from the Irish colonies. Looking inwards, Sinclair,
-Lewis questioned, and debated the need to describe " The New Britain "
-```
+GPT-2's output is more coherent and slightly faster (~9 seconds vs ~13),[^5] but RoBERTa's is surprisingly good for such a simple implementation. Most of its quirks just come from the formatting of WikiText, which puts spaces around punctuation (` " `) and turns hyphens into `@-@`.
 
-The output looks surprisingly coherent! Most of the quirks present are actually just quirks from the formatting of WikiText (spaces around punctuation ` " `, turning hyphens `-` into `@-@`).
-
-Below is a comparison between our diffusion model and GPT-2:
-
-<figure class="post-anim"><canvas data-anim="roberta-vs-gpt" style="height: 592px" role="img" aria-label="RoBERTa diffusion and GPT-2 continuing the same prompt in real time. RoBERTa fills in masked tokens over 10 steps in about 13 seconds; GPT-2 writes left to right and finishes in about 9 seconds."></canvas></figure>
-
-We see GPT-2's output is more coherent and slightly faster (~9 seconds vs ~13) but I'm pleasantly surprised with how good my simple implementation was.[^4] It is a good proof of concept, and with new approaches for architecture, noise type, and inference, the quality and speed can be drastically improved.
+This is a good proof of concept, and with new approaches for architecture, noise type, and inference, the quality and speed can be drastically improved.[^6]
 
 
 
@@ -198,9 +182,7 @@ Even without architectural changes, a fine-tuned RoBERTa can generate coherent l
 
 [^1]: After I wrote the article, I stumbled upon the paper [DiffusionBERT](https://arxiv.org/abs/2211.15029), which does essentially the same thing but with more rigorous testing! Check it out if this post interested you.
 [^2]: Later found that the [D3PM](https://arxiv.org/abs/2107.03006) paper has in bold, "BERT is a one-step diffusion model", in section 4.
-[^3]: There are many different generation algorithms with these models. Our method doesn't take into account token confidence and can lead to indiscriminantly remasking "good" tokens.
-Other methods include unmasking the top $k$ most confident tokens at each step, or unmasking all tokens above a given confidence threshold. Because these methods prioritize "revealing" the most confident tokens first, it tends to lead to more coherent output.
-Both these methods never remask, which simplifies [D3PM](https://arxiv.org/abs/2107.03006)'s NELBO training objective to weighted MLM and leads to an improved likelihood, according to the paper, [Simple and Effective Masked Diffusion Language Models](https://arxiv.org/abs/2406.07524)
-[^4]: This difference in speed is an "apples to oranges" comparison. The GPT-2 inference is using a library that has been heavily optimized, while my code is not.
-There are also major differences in performance characteristics between the two different architectures, and it is an open question whether diffusion language models can out perform autoregressive models in deployed settings.
-Bidirectional attention disallows the naive use of KVCaching. Additionally, it turns the attention mechanism from a memory-bound to a compute-bound operation, reducing the effectiveness of batching requests together (the GPU is already saturated). This is an area that requires further study and improvements, as there are probably many more tricks to getting around this (like [KVCache approximation](https://arxiv.org/abs/2505.22618)).
+[^3]: Some methods never remask. This simplifies [D3PM](https://arxiv.org/abs/2107.03006)'s NELBO training objective to weighted MLM and improves the likelihood, according to [Simple and Effective Masked Diffusion Language Models](https://arxiv.org/abs/2406.07524).
+[^4]: Our method doesn't take token confidence into account, so it can remask "good" tokens. Other methods unmask the top $k$ most confident tokens at each step, or all tokens above a confidence threshold, which tends to give more coherent output.
+[^5]: This is an "apples to oranges" comparison. GPT-2 is running on a heavily optimized library, while my code is not optimized.
+[^6]: It is an open question whether diffusion language models can outperform autoregressive ones in deployed settings. Bidirectional attention rules out naive KV caching and makes attention compute-bound, so batching requests helps less. There are probably many more tricks for getting around this, like [KVCache approximation](https://arxiv.org/abs/2505.22618).

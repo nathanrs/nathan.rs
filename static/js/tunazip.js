@@ -1,202 +1,69 @@
-/*
-  Visuals for "Device-Independent Neural Compression".
+// The text is the opening of enwik8's first article, and the B200 did diverge at its second token.
+// The wrong tokens and the bits are made up.
 
-  Hero: an H100 encodes a payload, then a B200 decodes it twice, in float mode
-  and in exact mode. The text is the opening of enwik8's first article. The
-  divergence point (the B200's second token) is the measured one; the wrong
-  tokens after it are illustrative, drawn from common enwik8 words, since the
-  real decoder's output past that point is noise.
+import { appear, BEAT_MS, CELL, clamp, ease, figure, hash, lerp, mount, paragraph, proseType, seg, snap, textHeight, TITLE } from "./textbook.js";
 
-  arith-coding: a real adaptive arithmetic coder over a three-letter alphabet,
-  computed live, with the interval drawn to scale.
-
-  one-bit: encoder and decoder each divide the interval, zoomed in on one
-  boundary; the decoder's is rounded differently, so the same number lands in
-  different pieces.
-
-  exact-sum: one dot product summed in two orders, in float32 and in tunazip's
-  exact arithmetic.
-
-  Visual grammar matches the DetLLM post: cool = exact / identical, warm = float
-  / divergence.
-*/
-
-import { colors, COOL, MID, HOT, rgb, clamp, lerp, ease, seg, fmt, SANS, SANS_S, SANS_B, MONO, MONO_S, MONO_B, REDUCE, rrect, label, run, mount } from "./post-anim.js";
-
-// ---- text --------------------------------------------------------------------
-
-const PASSAGE =
-  "Anarchism originated as a term of abuse first used against early working class radicals including the Diggers of the English Revolution and the sans-culottes of the French Revolution. Whilst the term is still used in a pejorative way to describe \"any act that used violent means to destroy the organization of society\", it has also been taken up as a positive label by self-defined anarchists.";
-const WORDS = PASSAGE.split(" ");
-
-const POOL = "its com some all space been nbsp most than can into language many would xml only state two used small people about time org center left thumb may html jpg after year world between years will these when them over known her called him use often part name there ref being human minor while out both well number what made system could book became where form history during because century work through those before later then including acid much area any new each see like found did example early different note country based style life groups even war states include science three high several own she film major main links way term second same large crew long very last water now set city social since common political modern largest man under important four within oil animals against still section province general culture until theory court countries usually make land word image".split(
-  " ",
-);
-
-function hash(n) {
-  const x = Math.sin(n * 127.1 + 11.7) * 43758.5453;
-  return x - Math.floor(x);
-}
-function garbage(i) {
-  const w = POOL[Math.floor(hash(i * 3 + 1) * POOL.length)];
-  const r = hash(i * 7 + 2);
-  if (r < 0.18) return w.slice(0, 1 + Math.floor(hash(i * 11 + 3) * 3));
-  if (r < 0.3) return w + ",";
-  if (r < 0.38) return "]]";
-  return w;
-}
-
-// Lay out a token stream into lines; tokens from `wrongFrom` on are wrong.
-// Returns lines of [{text, i}].
-function layoutStream(ctx, font, n, wrongFrom, width) {
-  ctx.font = font;
-  const sp = ctx.measureText(" ").width;
-  const lines = [[]];
-  let x = 0;
-  for (let i = 0; i < n; i++) {
-    const text = i < wrongFrom ? WORDS[i] : garbage(i);
-    const w = ctx.measureText(text).width;
-    if (x && x + w > width) {
-      lines.push([]);
-      x = 0;
-    }
-    lines[lines.length - 1].push({ text, i, x });
-    x += w + sp;
-  }
-  return lines;
-}
-
-// Draw a decoded stream: correct tokens in fg, wrong ones in warm, the newest highlighted.
-function drawStream(ctx, x, y, w, lh, maxLines, n, wrongFrom, side, C, font) {
-  font = font || MONO_S;
-  const lines = layoutStream(ctx, font, n, wrongFrom, w);
-  const first = Math.max(0, lines.length - maxLines);
-  lines.slice(first).forEach((line, r) => {
-    for (const t of line) {
-      const wrong = t.i >= wrongFrom;
-      const col = t.i === n - 1 ? rgb(side) : wrong ? rgb(HOT, 0.8) : C.fg;
-      label(ctx, t.text, x + t.x, y + r * lh + lh / 2, col, font);
-    }
-  });
-  return Math.min(lines.length, maxLines);
-}
-
-// ---- hero ----------------------------------------------------------------------
-
-const TOTAL_TOKENS = 268011;
-const B200_WRONG = 267844;
-const B200_FIRST_WRONG = 2; // measured: the B200's first wrong token in float mode
+const TOKENS =
+  "Anarchism originated as a term of abuse first used against early working class radicals including the Diggers of the English Revolution and the sans-culottes of the French Revolution. Whilst the term is still used in a pejorative way to describe any act that used violent means to destroy the organization of society, it has also been taken up as a positive label by self-defined anarchists.".split(
+    " ",
+  );
+const WRONG =
+  "Anarchism government }} | cite 19 thumb river crew &ndash; [[Der century under redirect [[London| was footage '' /h3 village population map &lt administered| }} was census [[Wikipedia {{Main /h3 1998 '' known cite of ] government map {{ township com its park 1998 &ndash; &amp; }} century ''' thumb|right| it [[Image: {{ was http 1998 &amp; '' 19 | [[1977]] thumb {{ {{Infobox|nm disambiguat".split(
+    " ",
+  );
+const FIRST_SENTENCE = TOKENS.findIndex((word) => word.endsWith(".")) + 1;
 
 function hero(canvas) {
-  const N = WORDS.length;
-  const RATE = 12; // tokens per second
-  const HOLD = 4500;
-  const phaseMs = (N / RATE) * 1000;
-  const total = 2 * phaseMs + HOLD;
-  const ROWLAB = 18,
-    LH = 15,
-    LINES = 4,
-    FRAME = LINES * LH + 6,
-    GAP = 14,
-    FOOT = 22,
-    FILE = 26,
-    ARROW = 44;
-  const panelH = ROWLAB + FRAME + FOOT;
+  const GAP = 44,
+    BETWEEN = 18,
+    FILE_H = 22,
+    DROP = 20,
+    BIT = 3;
+  const ENCODED = 4.5 * BEAT_MS,
+    DECODES = ENCODED + 0.7 * BEAT_MS,
+    DECODED = DECODES + 7 * BEAT_MS;
+  const narrow = (W) => W < 600,
+    column = (W) => (narrow(W) ? W : (W - GAP) / 2),
+    count = (W) => (narrow(W) ? FIRST_SENTENCE : TOKENS.length);
+  const heightOf = (words, W, w) => textHeight(words.slice(0, count(W)), w, proseType(W)),
+    fileY = (W) => TITLE + heightOf(TOKENS, W, W) + DROP,
+    outputsY = (W) => fileY(W) + FILE_H + DROP,
+    outputH = (W) => TITLE + Math.max(heightOf(TOKENS, W, column(W)), heightOf(WRONG, W, column(W)));
 
-  function frame(ctx, C, x, y, w, h) {
-    ctx.fillStyle = C.soft;
-    rrect(ctx, x, y, w, h, 5);
-    ctx.fill();
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-  }
+  figure(canvas, { height: (W) => outputsY(W) + outputH(W) * (narrow(W) ? 2 : 1) + (narrow(W) ? BETWEEN : 0), play: DECODED }, (g, { W, t }) => {
+    const n = count(W),
+      bits = Math.floor((W - 1) / BIT),
+      top = fileY(W);
+    const encoded = seg(t, 0.5 * BEAT_MS, ENCODED) * n,
+      decoded = seg(t, DECODES, DECODED) * n;
+    const fresh = (i, at) => (at < n ? Math.max(0, 1 - Math.abs(at - i - 0.5) / 1.5) : 0);
 
-  run(
-    canvas,
-    (W) => (W < 600 ? 3 * panelH + FILE + 2 * GAP : 2 * panelH + GAP),
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? total - 1 : now % total;
-      const encN = Math.min(N, Math.floor((t / 1000) * RATE) + 1);
-      const encoded = t >= phaseMs;
-      const decN = encoded ? Math.min(N, Math.floor(((t - phaseMs) / 1000) * RATE) + 1) : 0;
-      const done = t >= 2 * phaseMs;
-      const narrow = W < 600;
-      const lw = narrow ? W : Math.round(W * 0.44);
-      const rx = narrow ? 0 : lw + ARROW;
-      const rw = narrow ? W : W - rx;
+    g.title("H100 encodes", 0, 9);
+    paragraph(g, TOKENS.slice(0, n), 0, TITLE, W, proseType(W), (i) => ({ text: TOKENS[i], fresh: encoded && fresh(i, encoded) }));
 
-      // encoder, centered against the two decoders on wide layouts
-      const leftH = ROWLAB + FRAME + FOOT + 28;
-      let y = narrow ? 0 : Math.round((H - leftH) / 2);
-      label(ctx, "H100, encoder", 0, y + ROWLAB / 2, C.fg, SANS_B);
-      label(ctx, encoded ? "done" : `token ${encN}`, lw, y + ROWLAB / 2, C.mute, SANS_S, "right");
-      y += ROWLAB;
-      frame(ctx, C, 0, y, lw, FRAME);
-      drawStream(ctx, 8, y + 3, lw - 16, LH, LINES, encN, Infinity, MID, C);
-      ctx.restore();
-      y += FRAME;
-      // compressed file bar
-      const by = y + FOOT / 2 + 2;
-      const frac = encN / N;
-      ctx.fillStyle = C.soft;
-      rrect(ctx, 0, by - 5, lw, 10, 5);
-      ctx.fill();
-      ctx.fillStyle = rgb(MID, encoded ? 0.9 : 0.6);
-      rrect(ctx, 0, by - 5, lw * frac, 10, 5);
-      ctx.fill();
-      label(ctx, encoded ? "compressed file, 1 MB of enwik8" : "writing compressed file", 0, by + 16, C.mute, SANS_S);
-      const leftBottom = by + 28;
+    const arrows = [W / 2, ...(narrow(W) ? [W / 2] : [0, 1].map((m) => m * (column(W) + GAP) + column(W) / 2))];
+    g.arrow([arrows[0], top - DROP], [arrows[0], top]);
+    for (const x of arrows.slice(1)) g.arrow([x, top + FILE_H], [x, top + FILE_H + DROP]);
+    g.note("compressed file", W / 2 + 10, top - DROP / 2);
+    g.box(0, top, W - 1, FILE_H);
+    if (decoded > 0 && decoded < n) {
+      const [from, to] = [Math.max(0, decoded - 1), decoded].map((at) => (at / n) * (W - 1));
+      g.shaded(from, top, to - from, FILE_H);
+    }
+    for (let b = 1; b < (encoded / n) * bits; b++) if (hash(b) < 0.5) g.line([[snap(b * BIT), top + 4], [snap(b * BIT), top + FILE_H - 3]]);
 
-      // arrow from file to decoders
-      ctx.strokeStyle = rgb(MID, encoded ? 0.9 : 0.25);
-      ctx.fillStyle = ctx.strokeStyle;
-      ctx.lineWidth = 1.5;
-      if (!narrow) {
-        const ay = by;
-        const ax0 = lw + 10,
-          ax1 = rx - 10;
-        ctx.beginPath();
-        ctx.moveTo(ax0, ay);
-        ctx.lineTo(ax1 - 6, ay);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(ax1, ay);
-        ctx.lineTo(ax1 - 7, ay - 4.5);
-        ctx.lineTo(ax1 - 7, ay + 4.5);
-        ctx.closePath();
-        ctx.fill();
-      }
-
-      // decoders
-      const decs = [
-        { title: "B200, decoder · float (bf16)", side: HOT, wrongFrom: B200_FIRST_WRONG, tag: "wrong from token 2", foot: `${fmt(B200_WRONG)} of ${fmt(TOTAL_TOKENS)} tokens wrong` },
-        { title: "B200, decoder · exact (tunazip)", side: COOL, wrongFrom: Infinity, tag: "identical", foot: `${fmt(TOTAL_TOKENS)} tokens, 0 wrong, bytes identical` },
-      ];
-      let dy = narrow ? leftBottom + GAP : 0;
-      decs.forEach((D, i) => {
-        label(ctx, D.title, rx, dy + ROWLAB / 2, C.fg, SANS_B);
-        if (decN > D.wrongFrom || (decN > 0 && D.wrongFrom === Infinity)) label(ctx, D.tag, rx + rw, dy + ROWLAB / 2, rgb(D.side), SANS_S, "right");
-        else label(ctx, encoded ? `token ${decN}` : "waiting for file", rx + rw, dy + ROWLAB / 2, C.mute, SANS_S, "right");
-        dy += ROWLAB;
-        frame(ctx, C, rx, dy, rw, FRAME);
-        if (decN > 0) drawStream(ctx, rx + 8, dy + 3, rw - 16, LH, LINES, decN, D.wrongFrom, D.side, C);
-        ctx.restore();
-        dy += FRAME;
-        if (done) label(ctx, D.foot, rx, dy + FOOT / 2 + 2, rgb(D.side), SANS_B);
-        dy += FOOT + (i === 0 ? GAP : 0);
-      });
-    },
-  );
+    [
+      { name: "B200 decodes, float", words: WRONG },
+      { name: "B200 decodes, exact", words: TOKENS },
+    ].forEach(({ name, words }, m) => {
+      const x = narrow(W) ? 0 : m * (column(W) + GAP),
+        y = outputsY(W) + (narrow(W) ? m * (outputH(W) + BETWEEN) : 0);
+      g.title(name, x, y + 9);
+      paragraph(g, words.slice(0, n), x + 2, y + TITLE, column(W), proseType(W), (i) => (i < Math.floor(decoded) ? { text: words[i], wrong: words[i] !== TOKENS[i], fresh: fresh(i, decoded) } : {}));
+    });
+  });
 }
 
-// ---- arithmetic coder -----------------------------------------------------------
-
-// Adaptive model over an alphabet: counts start at 1, the coded token's count
-// goes up by 1. Encodes `text` and returns one record per step with the interval
-// before and after, the split, and the cost in bits.
 function arithTrace(text, alphabet) {
   const counts = Object.fromEntries(alphabet.map((a) => [a, 1]));
   let lo = 0,
@@ -217,338 +84,150 @@ function arithTrace(text, alphabet) {
     hi = splits[k].hi;
     counts[ch]++;
   }
-  return { steps, lo, hi, bits: -Math.log2(hi - lo) };
+  return { steps, lo, hi };
 }
 
 const ALPHA = ["a", "b", "n"];
-const TEXT = "banana";
+const MESSAGE = "anna";
 
-function bin(x, digits) {
-  let s = "0.";
-  for (let i = 0; i < digits; i++) {
-    x *= 2;
-    if (x >= 1) {
-      s += "1";
-      x -= 1;
-    } else s += "0";
-  }
-  return s;
+function arithFigure(canvas) {
+  const { steps, lo, hi } = arithTrace(MESSAGE, ALPHA);
+  const EACH = 2.8 * BEAT_MS,
+    KEPT = 0.1 * EACH,
+    LEAVES = 0.3 * EACH,
+    LANDS = 0.65 * EACH,
+    CUT = 0.72 * EACH;
+  const TOP = 22,
+    PITCH = 50,
+    END = TOP + steps.length * PITCH;
+  const bound = (v) => (v === 0 || v === 1 ? String(v) : v.toFixed(4));
+
+  figure(canvas, { height: () => END + CELL + 2, play: (steps.length - 0.24) * EACH }, (g, { W, t }) => {
+    const x0 = W < 400 ? 64 : 76,
+      x1 = Math.round(W - (W < 400 ? 112 : 126));
+    const kept = (i) => appear(t, i * EACH + KEPT);
+    const since = (i, after) => (i ? appear(t, (i - 1) * EACH + after) : 1);
+
+    g.note("letter", 0, 9);
+    g.note("cost", W, 9, "right");
+
+    const rows = [...steps, { lo, hi }].map((S, i) => ({ ...S, y: TOP + i * PITCH, cut: S.splits ? since(i, CUT) : 0 }));
+    rows.forEach(({ y, cut }, i) => g.box(x0, y, x1 - x0, CELL, { tone: "focus", shade: i && t >= (i - 1) * EACH + LANDS ? 1 - cut : 0 }));
+
+    steps.forEach((S, i) => {
+      const { y } = rows[i],
+        part = ease(seg(t, i * EACH + LEAVES, i * EACH + LANDS)),
+        top = y + PITCH * part;
+      const [from, to] = [S.nlo, S.nhi].map((v) => x0 + ((v - S.lo) / (S.hi - S.lo)) * (x1 - x0));
+      const [left, right] = [lerp(from, x0, part), lerp(to, x1, part)];
+      if (top > y + CELL) for (const [a, b] of [[from, left], [to, right]]) g.line([[snap(a), y + CELL], [snap(b), top]], { dashed: true });
+      if (part > 0 && part < 1) g.box(left, top, right - left, CELL, { tone: "focus" });
+    });
+
+    rows.forEach(({ y, cut, ...S }, i) => {
+      const mid = y + CELL / 2;
+      g.faded(since(i, LANDS), () => {
+        g.data(bound(S.lo), x0 - 7, mid, "right");
+        g.data(bound(S.hi), x1 + 7, mid);
+      });
+      if (!S.splits) return;
+      const pieces = S.splits.map(({ sym, lo, hi }, k) => ({
+        w: ((hi - lo) / (S.hi - S.lo)) * (x1 - x0),
+        text: sym,
+        tone: k === S.k ? "focus" : "plain",
+        shade: kept(i),
+      }));
+      g.symbol(S.sym, 8, mid, "center");
+      g.faded(cut, () => g.strip(x0, y, CELL, pieces, { type: "symbol" }));
+      g.faded(kept(i), () => g.data(`${S.bits.toFixed(2)} bits`, W, mid, "right"));
+    });
+
+    const spent = steps.reduce((sum, { bits }, i) => sum + (kept(i) > 0 ? bits : 0), 0);
+    g.line([[W - 54, snap(END - 6)], [W, snap(END - 6)]]);
+    g.data(`${spent.toFixed(2)} bits`, W, END + CELL / 2, "right");
+  });
 }
 
-// The shortest binary fraction strictly inside [lo, hi).
-function codeword(lo, hi) {
-  for (let d = 1; d < 40; d++) {
-    const scale = 2 ** d;
-    const k = Math.ceil(lo * scale);
-    if (k / scale < hi) return { value: k / scale, text: bin(k / scale, d), bits: d };
-  }
-  return { value: lo, text: bin(lo, 40), bits: 40 };
+function oneBitFigure(canvas) {
+  const STILL = 1.5 * BEAT_MS,
+    SLIDE = 2 * BEAT_MS;
+  const ENCODER = 24,
+    DECODER = 78,
+    OFF = 46;
+
+  figure(canvas, { height: () => DECODER + CELL + 2, play: STILL + SLIDE }, (g, { W, t }) => {
+    const x0 = 70,
+      x1 = W - 62;
+    const boundary = Math.round(lerp(x0, x1, 0.62)),
+      moved = Math.round(boundary - OFF * ease(seg(t, STILL, STILL + SLIDE))),
+      coded = snap(boundary - 21);
+
+    const row = (name, verb, y, cut) => {
+      const wrong = cut < coded,
+        mid = y + CELL / 2;
+      const pieces = [
+        { w: cut - x0, text: "a", tone: wrong ? "plain" : "focus" },
+        { w: x1 - cut, text: "n", tone: wrong ? "wrong" : "plain" },
+      ];
+      g.title(name, 0, mid);
+      g.data(verb, x1 + 12, mid);
+      g.symbol(wrong ? "n" : "a", W, mid, "right");
+      g.strip(x0, y, CELL, pieces, { type: "symbol", openEnded: true });
+      g.line([[coded, y + 1], [coded, y + CELL]], { heavy: true, reversed: wrong });
+    };
+    g.note("coded number", coded, 8, "center");
+    g.line([[coded, 17], [coded, ENCODER]], { heavy: true });
+    g.line([[coded, ENCODER + CELL], [coded, DECODER]], { heavy: true });
+    g.line([[snap(boundary), ENCODER + CELL + 1], [snap(boundary), DECODER]], { dashed: true });
+    row("encoder", "codes", ENCODER, boundary);
+    row("decoder", "reads", DECODER, moved);
+  });
 }
 
-// The view window [vlo, vhi] interpolates from the current interval to the kept
-// piece. `nested` is the next step's splits, drawn inside the kept piece at
-// alpha `nestA`, so the zoom ends on exactly what the next step starts with.
-function drawInterval(ctx, x, y, w, h, lo, hi, splits, k, zoom, C, side, mark, tintA, nested, nestA) {
-  const vlo = lerp(lo, splits[k].lo, zoom),
-    vhi = lerp(hi, splits[k].hi, zoom);
-  const px = (v) => x + ((v - vlo) / (vhi - vlo)) * w;
-  const piece = (s, fill, labelCol, alpha) => {
-    const a = px(s.lo),
-      b = px(s.hi);
-    ctx.globalAlpha = alpha;
-    ctx.fillStyle = fill;
-    ctx.fillRect(a, y, Math.max(0, b - a - 1), h);
-    if (b - a > 22) label(ctx, s.sym, (a + b) / 2, y + h / 2, labelCol, MONO_B, "center");
-    ctx.globalAlpha = 1;
+function exactSumFigure(canvas) {
+  const DOUBLINGS = 12,
+    BIT = 0.05 * BEAT_MS,
+    DOUBLE = 0.45 * BEAT_MS;
+  const SPILLS = BEAT_MS,
+    FITS = SPILLS + 48 * BIT + BEAT_MS,
+    SUMS = FITS + 32 * BIT + BEAT_MS;
+  const product = (start, bits) => (t) => ({ name: "one product", bits: Math.round(seg(t, start, start + bits * BIT) * bits), named: t >= start + bits * BIT });
+  const sum = (t) => {
+    const doubled = clamp(1 + Math.floor((t - SUMS) / DOUBLE), 1, DOUBLINGS);
+    return { name: `sum of ${(2 ** doubled).toLocaleString("en-US")}`, bits: t >= SUMS ? 32 + doubled : 0, named: t >= SUMS };
   };
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(x - 1, y - 20, w + 2, h + 40);
-  ctx.clip();
-  splits.forEach((s, i) => {
-    if (i !== k) return piece(s, C.line, C.mute, 1);
-    piece(s, C.line, tintA > 0 ? C.fg : C.mute, 1);
-    if (tintA > 0) {
-      ctx.globalAlpha = tintA;
-      ctx.fillStyle = rgb(side, 0.6);
-      ctx.fillRect(px(s.lo), y, Math.max(0, px(s.hi) - px(s.lo) - 1), h);
-      ctx.globalAlpha = 1;
+  const FORMATS = [
+    { title: "float32", holds: 24, results: [product(SPILLS, 48)] },
+    { title: "16-bit operands, float64 sums", holds: 53, results: [product(FITS, 32), sum] },
+  ];
+  const WIDEST = 53,
+    GAP = 22;
+  const narrow = (W) => W < 500,
+    rowH = (W) => CELL + (narrow(W) ? 26 : 8),
+    panelH = (W, { results }) => TITLE + results.length * rowH(W);
+
+  figure(canvas, { height: (W) => FORMATS.reduce((total, format) => total + panelH(W, format), GAP) + 2, play: SUMS + DOUBLINGS * DOUBLE }, (g, { W, t }) => {
+    const x = narrow(W) ? 0 : 104,
+      bit = (W - 1 - x) / WIDEST;
+    let top = 0;
+    for (const { title, holds, results } of FORMATS) {
+      const limit = x + holds * bit,
+        first = top + TITLE + rowH(W) - CELL;
+      g.title(title, 0, top + 9);
+      g.note(`holds ${holds} bits`, limit, top + 9, holds < WIDEST ? "center" : "right");
+      g.line([[snap(limit), top + 19], [snap(limit), first]], { dashed: true });
+      results.forEach((result, r) => {
+        const { name, bits, named } = result(t);
+        const y = first + r * rowH(W),
+          mid = y + CELL / 2;
+        g.data(name, 0, narrow(W) ? y - 10 : mid);
+        g.box(x, y, holds * bit, CELL);
+        if (bits) g.strip(x, y, CELL, Array.from({ length: bits }, (_, i) => ({ w: bit, tone: i < holds ? "focus" : "wrong" })));
+        if (named) g.data(`${bits} bits`, narrow(W) ? g.width("sum of 4,096", "data") + 14 : x + bits * bit + 8, narrow(W) ? y - 10 : mid);
+      });
+      top += panelH(W, { results }) + GAP;
     }
   });
-  if (nested && nestA > 0) {
-    // the kept piece is outlined and its sub-pieces drop in as shorter bars,
-    // growing to full height as the zoom brings them to the bar's edges
-    const a = px(splits[k].lo),
-      b = px(splits[k].hi);
-    const inset = 7 * nestA * (1 - zoom);
-    const fade = nestA * (1 - zoom);
-    ctx.globalAlpha = nestA;
-    ctx.fillStyle = C.bg;
-    ctx.fillRect(a, y, Math.max(0, b - a - 1), h);
-    ctx.globalAlpha = 1;
-    nested.forEach((s) => {
-      const na = px(s.lo),
-        nb = px(s.hi);
-      ctx.globalAlpha = nestA;
-      ctx.fillStyle = C.line;
-      ctx.fillRect(na, y + inset, Math.max(0, nb - na - 1), h - 2 * inset);
-      ctx.globalAlpha = 0.35 * fade;
-      ctx.fillStyle = rgb(side);
-      ctx.fillRect(na, y + inset, Math.max(0, nb - na - 1), h - 2 * inset);
-      ctx.globalAlpha = nestA;
-      if (nb - na > 22) label(ctx, s.sym, (na + nb) / 2, y + h / 2, C.mute, MONO_B, "center");
-      ctx.globalAlpha = 1;
-    });
-    ctx.globalAlpha = fade;
-    ctx.strokeStyle = rgb(side);
-    ctx.lineWidth = 2;
-    ctx.strokeRect(a - 1, y - 1, Math.max(0, b - a - 1) + 2, h + 2);
-    ctx.globalAlpha = 1;
-  }
-  if (mark !== undefined && mark !== null) {
-    const mx = px(mark);
-    ctx.strokeStyle = C.fg;
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.moveTo(mx, y - 6);
-    ctx.lineTo(mx, y + h + 6);
-    ctx.stroke();
-  }
-  ctx.restore();
-  return { vlo, vhi };
 }
 
-function arithAnim(canvas) {
-  const tr = arithTrace(TEXT, ALPHA);
-  const STEP = 3200,
-    HOLD = 4000;
-  const total = tr.steps.length * STEP + HOLD;
-  const BAR = 44;
-  // phases within a step: show split, highlight the kept piece, nest the next
-  // split inside it, zoom until it fills the bar
-  const T_KEEP = 0.18,
-    T_NEST = 0.32,
-    T_ZOOM = 0.58,
-    T_END = 0.97;
-  const BIG = "600 16px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace";
-
-  run(
-    canvas,
-    () => 112,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? total - 1 : now % total;
-      const final = t >= tr.steps.length * STEP;
-      const si = Math.min(tr.steps.length - 1, Math.floor(t / STEP));
-      const u = final ? 1 : (t - si * STEP) / STEP;
-      const S = tr.steps[si];
-      const next = tr.steps[si + 1] || null;
-      const keep = ease(seg(u, T_KEEP, T_NEST));
-      const nest = ease(seg(u, T_NEST, T_ZOOM));
-      const zoom = ease(seg(u, T_ZOOM, T_END));
-      const tintA = final ? 0.5 : keep * (1 - zoom);
-      const kept = final ? tr.steps.length : si + (u >= T_KEEP ? 1 : 0);
-      const bits = tr.steps.slice(0, kept).reduce((a, R) => a + R.bits, 0);
-
-      // message with the current token highlighted
-      label(ctx, "message", 0, 12, C.mute, SANS_S);
-      let x = 68;
-      for (let i = 0; i < TEXT.length; i++) {
-        const done = i < kept;
-        const cur = i === si && !final && u < T_KEEP;
-        label(ctx, TEXT[i], x, 12, cur ? rgb(COOL) : done ? C.fg : C.mute, BIG);
-        x += 14;
-      }
-      label(ctx, `bits so far: ${bits.toFixed(2)}`, W, 12, kept && !final ? rgb(COOL) : C.fg, MONO, "right");
-
-      // interval bar
-      const by = 40;
-      label(ctx, "interval", 0, by + BAR / 2, C.mute, SANS_S);
-      const bx = 68,
-        bw = W - bx;
-      drawInterval(ctx, bx, by, bw, BAR, S.lo, S.hi, S.splits, S.k, final ? 1 : zoom, C, COOL, null, tintA, next ? next.splits : null, nest);
-      label(ctx, "0", bx, by + BAR + 14, C.mute, MONO_S, "left");
-      label(ctx, "1", bx + bw, by + BAR + 14, C.mute, MONO_S, "right");
-
-    },
-  );
-}
-
-// ---- one bit -------------------------------------------------------------------
-
-function oneBitAnim(canvas) {
-  // Encoder and decoder each divide the interval; the decoder's boundary slides
-  // one unit below the encoder's, so the same coded number lands in different
-  // pieces on the two rows.
-  const T0 = 1400,
-    SLIDE = 1200,
-    HOLD = 3400;
-  const total = T0 + SLIDE + HOLD;
-  const GAP = 22; // px between the two boundaries at full slide
-
-  run(
-    canvas,
-    () => 150,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? total - 1 : now % total;
-      const slide = ease(seg(t, T0, T0 + SLIDE));
-      const split = slide >= 1;
-      const lx = 80,
-        bw = W - lx,
-        BAR = 30;
-      const xe = lx + bw * 0.58; // encoder's boundary
-      const xn = xe - GAP * 0.45; // the coded number
-
-      label(ctx, "zoomed in on one boundary", 0, 10, C.mute, SANS_S);
-      label(ctx, "coded number", xn, 10, C.fg, SANS_S, "center");
-
-      const rows = [
-        { name: "encoder", y: 28, xb: xe, side: COOL, reads: "a" },
-        { name: "decoder", y: 28 + BAR + 30, xb: xe - GAP * slide, side: split ? HOT : COOL, reads: split ? "n" : "a" },
-      ];
-      for (const R of rows) {
-        label(ctx, R.name, 0, R.y + BAR / 2, C.mute, SANS_S);
-        const pieces = [
-          { sym: "a", x0: lx, x1: R.xb },
-          { sym: "n", x0: R.xb, x1: lx + bw },
-        ];
-        for (const P of pieces) {
-          const hit = P.sym === R.reads;
-          ctx.fillStyle = hit ? rgb(R.side, 0.4) : C.line;
-          ctx.fillRect(P.x0, R.y, Math.max(0, P.x1 - P.x0 - 1), BAR);
-          label(ctx, P.sym, (P.x0 + P.x1) / 2, R.y + BAR / 2, hit ? C.fg : C.mute, MONO_B, "center");
-        }
-        label(ctx, `reads "${R.reads}"`, lx + bw, R.y + BAR + 13, rgb(R.side), SANS_B, "right");
-      }
-
-      // the coded number runs through both rows
-      ctx.strokeStyle = C.fg;
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.moveTo(xn, 20);
-      ctx.lineTo(xn, rows[1].y + BAR + 4);
-      ctx.stroke();
-    },
-  );
-}
-
-// ---- exact sum -------------------------------------------------------------------
-
-// One dot product, 1,024 terms, summed left to right and right to left. In
-// float32 the two orders round differently and the results disagree. With the
-// operands rounded to 16 significant bits on a shared exponent and the sums
-// done in float64, every partial sum is exact and the two orders agree.
-const K = 1024;
-const OPS = (() => {
-  const gauss = (i) => {
-    const u = hash(i) || 1e-9,
-      v = hash(i + 7919);
-    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
-  };
-  const a = [],
-    b = [];
-  for (let i = 0; i < K; i++) {
-    a.push(Math.fround(gauss(i * 2 + 1) * 0.7));
-    b.push(Math.fround(gauss(i * 2 + 2) * 0.7));
-  }
-  return { a, b };
-})();
-function roundBits(xs, bits) {
-  const max = Math.max(...xs.map(Math.abs));
-  const scale = 2 ** (Math.floor(Math.log2(max)) - (bits - 1));
-  return xs.map((x) => Math.round(x / scale) * scale);
-}
-const OPS16 = { a: roundBits(OPS.a, 16), b: roundBits(OPS.b, 16) };
-function sumFloat32(n, reverse) {
-  let s = 0;
-  for (let k = 0; k < n; k++) {
-    const i = reverse ? n - 1 - k : k;
-    s = Math.fround(s + Math.fround(OPS.a[i] * OPS.b[i]));
-  }
-  return s;
-}
-function sumExact(n, reverse) {
-  let s = 0;
-  for (let k = 0; k < n; k++) {
-    const i = reverse ? n - 1 - k : k;
-    s += OPS16.a[i] * OPS16.b[i];
-  }
-  return s;
-}
-
-function exactSumAnim(canvas) {
-  const PLAY = 7000,
-    HOLD = 3500;
-  const total = PLAY + HOLD;
-  const ROW = 20,
-    HEAD = 22,
-    TOP = 26,
-    GAP = 18;
-  const panelH = HEAD + 2 * ROW;
-
-  run(
-    canvas,
-    () => TOP + 2 * panelH + GAP,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? total - 1 : now % total;
-      const n = Math.max(1, Math.min(K, Math.round(ease(seg(t, 0, PLAY)) * K)));
-      const narrow = W < 560;
-      const lx = narrow ? 0 : 100; // row label width
-      ctx.font = MONO;
-      const vw = ctx.measureText("-0.000000000000").width; // value column
-      const sw = W - lx - vw - 28; // strip spans the rest
-
-      // what is being summed
-      label(ctx, "a₁b₁ + a₂b₂ + ⋯ + a₁₀₂₄b₁₀₂₄", 0, 10, C.fg, SANS);
-
-      const panels = [
-        { title: "float32", sum: sumFloat32, side: HOT, digits: 9, y: TOP },
-        { title: "16-bit operands, float64 sums", sum: sumExact, side: COOL, digits: 12, y: TOP + panelH + GAP },
-      ];
-      for (const P of panels) {
-        label(ctx, P.title, 0, P.y + 10, C.fg, SANS_B);
-        const lr = P.sum(n, false).toPrecision(P.digits);
-        const rl = P.sum(n, true).toPrecision(P.digits);
-        let d = 0;
-        while (d < lr.length && lr[d] === rl[d]) d++;
-        const same = d === lr.length && lr.length === rl.length;
-        ctx.font = SANS_B;
-        label(ctx, same ? "identical" : "different", ctx.measureText(P.title).width + 8, P.y + 10, rgb(same ? COOL : HOT), SANS_B);
-        [
-          { name: "first to last", val: lr, fromRight: false },
-          { name: "last to first", val: rl, fromRight: true },
-        ].forEach((R, r) => {
-          const y = P.y + HEAD + r * ROW + ROW / 2;
-          if (!narrow) label(ctx, R.name, 0, y, C.mute, SANS_S);
-          // progress strip: the terms added so far, filling from the order's starting end
-          ctx.fillStyle = C.line;
-          ctx.fillRect(lx + 6, y - 5, sw - 12, 10);
-          const fw = ((sw - 12) * n) / K;
-          ctx.fillStyle = rgb(P.side, 0.6);
-          ctx.fillRect(R.fromRight ? lx + sw - 6 - fw : lx + 6, y - 5, fw, 10);
-          // arrow head showing direction
-          ctx.fillStyle = C.mute;
-          const ax = R.fromRight ? lx : lx + sw;
-          ctx.beginPath();
-          ctx.moveTo(ax, y);
-          ctx.lineTo(ax + (R.fromRight ? 5 : -5), y - 4);
-          ctx.lineTo(ax + (R.fromRight ? 5 : -5), y + 4);
-          ctx.closePath();
-          ctx.fill();
-          // value, right-aligned, differing digits in red
-          ctx.font = MONO;
-          const head = R.val.slice(0, d),
-            tail = R.val.slice(d);
-          const tw = ctx.measureText(tail).width;
-          label(ctx, head, W - tw, y, C.fg, MONO, "right");
-          if (tail) label(ctx, tail, W, y, rgb(HOT), MONO_B, "right");
-        });
-      }
-      if (!narrow) label(ctx, `${fmt(n)} of ${fmt(K)} terms`, W, 10, C.mute, SANS_S, "right");
-    },
-  );
-}
-
-mount(hero, { "arith-coding": arithAnim, "one-bit": oneBitAnim, "exact-sum": exactSumAnim });
+mount({ hero, "arith-coding": arithFigure, "one-bit": oneBitFigure, "exact-sum": exactSumFigure });

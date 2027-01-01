@@ -2,7 +2,9 @@
 title: "Diffusion LLMs are Faster at Writing Code"
 date: 2025-12-13T08:13:54-06:00
 tags: ["Language Models"]
-script: "/js/grape.js"
+hero: "/js/grape.js"
+heroHeight: 348px
+heroPhoneHeight: 270px
 ---
 
 In this post, I run small experiments showing that diffusion language models generate code (and other structured text) at a faster rate. Increased stucture tends to correlate with reduced entropy, which leads to higher confident token predictions, which directly means more tokens decoded in parallel per step.[^1]
@@ -28,7 +30,8 @@ In the following example:
 
 a diffusion language model could generate the prediction "grape" for the entire context length in one step, while in speculative decoding, even if the entire sequence is easily predictable, it can only predict K tokens at a time (typically around 4-8, from what I've read).
 
-<figure class="post-anim"><canvas data-anim="grape" style="height: 474px" role="img" aria-label="Generating 120 grape tokens. A diffusion model fills all of them in one step; speculative decoding with k = 5 takes 24 steps."></canvas></figure>
+<!-- anim: the word grape 120 times in two columns of text. One is written in a single step, the other five words at a time, with the steps counted above each. -->
+<figure><canvas data-anim="grape" style="--height: 298px; --phone-height: 410px" role="img" aria-label="Generating 120 grape tokens. A diffusion model fills all of them in one step; speculative decoding with k = 5 takes 24 steps."></canvas><figcaption><i>Fig. 1.</i> Writing “grape” 120 times. The tokens decoded in each step are gray.</figcaption></figure>
 
 
 
@@ -72,39 +75,23 @@ Memorized:
   
 The code for everything can be [found here](https://github.com/nathanrs/dllm-structured-generation-tests), which additionally includes generated output and metadata for each run. Below are the results:
 
-```
-Trivially Structured (Grape):
-  Average: 108.41 tokens/sec
-    - Trivially Structured - Repeat Grape: 108.41 ± 2.46 tok/s
+<figure>
+<figcaption><i>Table 1.</i> Decode speed, in tokens per second.</figcaption>
 
-Code Generation:
-  Average: 72.14 ± 18.37 tokens/sec
-    - Code - Return Permutations: 54.95 ± 0.11 tok/s
-    - Code - Binary Search Tree: 97.61 ± 0.52 tok/s
-    - Code - Bubble Sort: 63.86 ± 1.02 tok/s
+| | prompt | speed | average |
+|---|---|---:|---:|
+| Trivially structured | Repeat grape | 108.41&nbsp;±&nbsp;2.46 | 108.41 |
+| Code generation | Return permutations | 54.95&nbsp;±&nbsp;0.11 | 72.14&nbsp;±&nbsp;18.37 |
+| | Binary search tree | 97.61&nbsp;±&nbsp;0.52 | |
+| | Bubble sort | 63.86&nbsp;±&nbsp;1.02 | |
+| Structured data | JSON | 52.53&nbsp;±&nbsp;0.28 | 53.86&nbsp;±&nbsp;1.33 |
+| | HTML | 55.19&nbsp;±&nbsp;1.23 | |
+| Unstructured text | Creative story | 28.10&nbsp;±&nbsp;0.57 | 31.01&nbsp;±&nbsp;2.06 |
+| | Abstract essay | 32.63&nbsp;±&nbsp;0.59 | |
+| | Historical description | 32.31&nbsp;±&nbsp;0.10 | |
+| Memorized | Declaration of Independence | 34.74&nbsp;±&nbsp;0.75 | 34.74 |
 
-Structured Data:
-  Average: 53.86 ± 1.33 tokens/sec
-    - Structured Data - JSON: 52.53 ± 0.28 tok/s
-    - Structured Data - HTML: 55.19 ± 1.23 tok/s
-
-Unstructured Text:
-  Average: 31.01 ± 2.06 tokens/sec
-    - Unstructured - Creative Story: 28.10 ± 0.57 tok/s
-    - Unstructured - Abstract Essay: 32.63 ± 0.59 tok/s
-    - Unstructured - Historical Description: 32.31 ± 0.10 tok/s
-
-High Confidence (Memorized):
-  Average: 34.74 tokens/sec
-    - Memorized - Declaration of Independence: 34.74 ± 0.75 tok/s
-
-============================================================
-KEY FINDING - Code vs Unstructured Text:
-Code generation: 72.14 tok/s
-Unstructured text: 31.01 tok/s
-Speedup: 2.33x
-============================================================
-```
+</figure>
 
 As predicted, the grape example was dramatically faster than the unstructured text. What was surprising was how much faster (2.33 times speedup!) code generation was compared to unstructured text, even across multiple examples.
 

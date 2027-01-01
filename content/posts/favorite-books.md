@@ -4,792 +4,245 @@ tags:
   - "Miscellaneous"
 ---
 
-<script>
-document.addEventListener("DOMContentLoaded", function() {
-  const books = document.querySelectorAll('.book-number');
-  let bookNumber = books.length;
-  books.forEach((book) => {
-    book.textContent = bookNumber-- + '. ';
-  });
-});
-</script>
-
 Below is a list of the books I've read since I was 13. The ones in *italics* stood out to me.
 
-
-## 2026 - Age 23
-{{< book
-    title="The Hard Thing About Hard Things"
-    author="Ben Horowitz">}}
-
-{{< book
-    title="Law 101"
-    author="Jay M. Feinman"
-    special="true">}}
-
-{{< book
-    title="Breakneck"
-    author="Dan Wang">}}
-
-{{< book
-    title="Lee Kuan Yew"
-    author="Graham Allison, Robert D. Blackwill, & Ali Wyne">}}
-
-{{< book
-    title="Richard Nixon"
-    author="John A. Farrell">}}
-
-{{< book
-    title="The Anatomy of Fascism"
-    author="Robert O. Paxton">}}
-
-
-
-## 2025 - Age 22
-{{< book
-    title="Willpower"
-    author="Roy F. Baumeister & John Tierney">}}
-
-{{< book
-    title="Deng Xiaoping and the Transformation of China"
-    author="Ezra F. Vogel"
-    special="true">}}
-
-{{< book
-    title="The Metamorphosis"
-    author="Franz Kafka">}}
-
-{{< book
-    title="Super Pumped"
-    author="Mike Isaac">}}
-
-{{< book
-    title="The Soul of a New Machine"
-    author="Tracy Kidder"
-    special="true">}}
-
-{{< book
-    title="The World For Sale"
-    author="Javier Blas & Jack Farchy">}}
-
-{{< book
-    title="The Innovator's Dilemma"
-    author="Clayton M. Christensen"
-    special="true">}}
-
-{{< book
-    title="All Systems Red"
-    author="Martha Wells">}}
-
-{{< book
-    title="No Rules Rules"
-    author="Reed Hastings & Erin Meyer">}}
-
-{{< book
-    title="The Nvidia Way"
-    author="Tae Kim"
-    special="true">}}
-
-
-
-## 2024 - Age 21
-{{< book
-    title="Poor Charlie's Almanack"
-    author="Peter D. Kaufman">}}
-
-{{< book
-    title="Nexus"
-    author="Yuval Noah Harari">}}
-
-{{< book
-    title="An Introduction to Linear Algebra"
-    author="Gilbert Strang">}}
-
-{{< book
-    title="When Einstein Walked with Gödel"
-    author="Jim Holt">}}
-
-{{< book
-    title="The C Programming Language"
-    author="Brian W. Kernighan & Dennis M. Ritchie">}}
-
-{{< book
-    title="Competitive Programmer's Handbook"
-    author="Antti Laaksonen">}}
-
-{{< book
-    title="Going Infinite"
-    author="Michael Lewis"
-    special="true">}}
-
-{{< book
-    title="Seeing Like A State"
-    author="James C. Scott"
-    special="true">}}
-
-{{< book
-    title="The Innovators"
-    author="Walter Isaacson">}}
-
-{{< book
-    title="Industrial Society And Its Future"
-    author="Ted Kaczynski">}}
-
-{{< book
-    title="The Founders"
-    author="Jimmy Soni"
-    special="true">}}
-
-{{< book
-    title="The Cathedral & The Bazaar"
-    author="Eric S. Raymond">}}
-
-{{< book
-    title="The Man Who Solved The Market"
-    author="John Steele Gordon">}}
-
-{{< book
-    title="An Empire of Wealth"
-    author="John Steele Gordon">}}
-
-{{< book
-    title="Writing a Compiler In Go"
-    author="Thorsten Ball">}}
-
-{{< book
-    title="Killers of the Flower Moon"
-    author="David Grann">}}
-
-{{< book
-    title="Computer Architecture: A Quantitative Approach"
-    author="John L. Hennessy & David A. Patterson"
-    special="true">}}
-
-{{< book
-    title="Alexander Hamilton"
-    author="Ron Chernow"
-    special="true">}}
-
-{{< book
-    title="Titan: The Life of John D. Rockefeller"
-    author="Ron Chernow">}}
-
-
-
-## 2023 - Age 20
-{{< book
-    title="Napoleon"
-    author="Andrew Roberts"
-    special="true">}}
-
-{{< book
-    title="A Tour of C++"
-    author="Bjarne Stroustrup">}}
-
-{{< book
-    title="Efficient Go"
-    author="Bartiomiej Plotka">}}
-
-{{< book
-    title="Writing an Interpreter In Go"
-    author="Thorsten Ball">}}
-
-{{< book
-    title="The Contrarian: Peter Thiel and Silicon Valley's Pursuit of Power"
-    author="Max Chafkin"
-    special="true">}}
-
-{{< book
-    title="Elon Musk"
-    author="Walter Isaacson"
-    special="true">}}
-
-{{< book
-    title="The House of Morgan"
-    author="Ron Chernow">}}
-
-{{< book
-    title="The Rust Programming Language"
-    author="Steve Klabnik & Carol Nichols">}}
-
-{{< book
-    title="The Odyssey"
-    author="Translated by Emily Wilson"
-    special="true">}}
-
-{{< book
-    title="Physics for Engineers and Scientists, Vol. 1"
-    author="Hans C. Ohanian & John T. Markert"
-    special="true">}}
-
-{{< book
-    title="Six Easy Pieces"
-    author="Richard P. Feynman">}}
-
-{{< book
-    title="Rome: An Empire's Story"
-    author="Greg Woolf">}}
-
-{{< book
-    title="The Man From The Future"
-    author="Ananyo Bhattacharya">}}
-
-{{< book
-    title="American Prometheus"
-    author="Kai Bird & Martin J. Sherwin"
-    special="true">}}
-
-{{< book
-    title="Einstein"
-    author="Walter Isaacson">}}
-
-{{< book
-    title="Algorithms to Live By"
-    author="Brian Christian & Tom Griffiths">}}
-
-{{< book
-    title="Gödel's Proof"
-    author="Ernest Nagel & James R. Newman"
-    special="true">}}
-
-{{< book
-    title="The Joy of X"
-    author="Steven Strogatz">}}
-
-{{< book
-    title="The Creature from Jekyll Island"
-    author="G. Edward Griffin"
-    special="true">}}
-
-{{< book
-    title="How Google Works"
-    author="Eric Schmidt & Jonathan Rosenberg">}}
-
-{{< book
-    title="A Mind at Play"
-    author="Rob Goodman & Jimmy Soni"
-    special="true">}}
-
-{{< book
-    title="The Poincaré Conjecture"
-    author="Donal O'Shea"
-    special="true">}}
-
-{{< book
-    title="The Everthing Store"
-    author="Brad Stone"
-    special="true">}}
-
-{{< book
-    title="All the Math You Missed"
-    author="Thomas A. Garrity">}}
-
-{{< book
-    title="Cracking The Coding Interview"
-    author="Gayle Laakmann Mcdowell">}}
-
-{{< book
-    title="Chip War"
-    author="Chris Miller">}}
-
-{{< book
-    title="Empire of Pain"
-    author="Patrick Radden Keefe">}}
-
-{{< book
-    title="No Longer Human"
-    author="Osamu Dazai">}}
-
-{{< book
-    title="The Roman Empire"
-    author="Gregory S. Aldrete">}}
-
-{{< book
-    title="The Rise of Rome"
-    author="Gregory S. Aldrete">}}
-
-{{< book
-    title="The Smartest Guys In The Room"
-    author="Bethany McLean"
-    special="true">}}
-
-{{< book
-    title="The Firm"
-    author="Duff McDonald"
-    special="true">}}
-
-{{< book
-    title="The United States and the Middle East"
-    author="Salim Yaqub">}}
-
-
-
-## 2022 - Age 19
-{{< book
-    title="A Beautiful Mind"
-    author="Sylvia Nasar">}}
-
-{{< book
-    title="How Markets Fail"
-    author="John Cassidy"
-    special="true">}}
-
-{{< book
-    title="The Lost Bank"
-    author="Kristen Grind">}}
-
-{{< book
-    title="Masters of DOOM"
-    author="David Kushner"
-    special="true">}}
-
-{{< book
-    title="Blitzed: Drugs in the Third Reich"
-    author="Norman Ohler">}}
-
-{{< book
-    title="Flash Boys"
-    author="Michael Lewis"
-    special="true">}}
-
-{{< book
-    title="The Machiavellians"
-    author="James Burnham">}}
-
-{{< book
-    title="Human Nature"
-    author="Robert Greene">}}
-
-{{< book
-    title="The Lessons Of History"
-    author="Will & Ariel Durant">}}
-
-{{< book
-    title="Atlas Shrugged"
-    author="Ayn Rand"
-    special="true">}}
-
-{{< book
-    title="The Road To Serfdom"
-    author="F. A. Hayek">}}
-
-{{< book
-    title="Zero To One"
-    author="Peter Thiel">}}
-
-{{< book
-    title="The Fountain Head"
-    author="Ayn Rand"
-    special="true">}}
-
-{{< book
-    title="The New Right"
-    author="Michael Malice">}}
-
-{{< book
-    title="A People's History Of The United States"
-    author="Howard Zinn">}}
-
-
-
-## 2021 - Age 18
-{{< book
-    title="The Sovereign Individual"
-    author="James Dale Davidson & William Rees-Mogg"
-    special="true">}}
-
-{{< book
-    title="The Origin Of Virtue"
-    author="Matt Ridley">}}
-
-{{< book
-    title="The Infinite Machine"
-    author="Camila Russo">}}
-
-{{< book
-    title="The Bitcoin Standard"
-    author="Saifedean Ammous">}}
-
-{{< book
-    title="Beyond Order"
-    author="Jordan B. Peterson">}}
-
-{{< book
-    title="Colonel Roosevelt"
-    author="Edmund Morris"
-    special="true">}}
-
-{{< book
-    title="21 Lessons For The 21st Century"
-    author="Yuval Noah Harari">}}
-
-{{< book
-    title="Homo Deus"
-    author="Yuval Noah Harari"
-    special="true">}}
-
-{{< book
-    title="Life 3.0"
-    author="Max Tegmark">}}
-
-{{< book
-    title="The Nuremberg Trials"
-    author="Paul Roland">}}
-
-{{< book
-    title="Give Me Tomorrow"
-    author="Patrick K. O'Donnel">}}
-
-{{< book
-    title="In The Shadows Of The American Century"
-    author="Alfred W. McCoy">}}
-
-{{< book
-    title="How The Internet Happened"
-    author="Brian McCullough">}}
-
-{{< book
-    title="Up From Slavery"
-    author="Booker T. Washington">}}
-
-{{< book
-    title="Bury My Heart At Wounded Knee"
-    author="Dee Brown">}}
-
-{{< book
-    title="Super Intelligence"
-    author="Nick Bostrom"
-    special="true">}}
-
-{{< book
-    title="About Face"
-    author="David H. Hackworth"
-    special="true">}}
-
-{{< book
-    title="All Quiet On The Western Front"
-    author="Erich Maria Remarque"
-    special="true">}}
-
-{{< book
-    title="Sapiens"
-    author="Yuval Noah Harari"
-    special="true">}}
-
-{{< book
-    title="American Ulysses"
-    author="Ronald C. White">}}
-
-{{< book
-    title="Theodore Rex"
-    author="Edmund Morris"
-    special="true">}}
-
-{{< book
-    title="Haroun And The Sea Of Stories"
-    author="Salman Rushdie">}}
-
-{{< book
-    title="The Power Broker"
-    author="Robert Caro"
-    special="true">}}
-
-{{< book
-    title="Endurance: Shackleton's Incredible Voyage"
-    author="Alfred Lansing">}}
-
-{{< book
-    title="Surely You're Joking, Mr. Feynman"
-    author="Richard Feynman">}}
-
-{{< book
-    title="The Great Gatsby"
-    author="F. Scott Fitzgerald">}}
-
-{{< book
-    title="The Rise Of Theodore Roosevelt"
-    author="Edmund Morris"
-    special="true">}}
-
-{{< book
-    title="Atomic Habits"
-    author="James Clear"
-    special="true">}}
-
-{{< book
-    title="Brave New World"
-    author="Aldous Huxley"
-    special="true">}}
-
-{{< book
-    title="Alice In Wonderland"
-    author="Lewis Carroll">}}
-
-{{< book
-    title="The Rise And Fall Of The Third Reich"
-    author="William L. Shirer"
-    special="true">}}
-
-
-
-## 2020 - Age 17
-{{< book
-    title="Memories, Dreams, Reflections"
-    author="Carl Jung">}}
-
-{{< book
-    title="Ecce Homo"
-    author="Fridrich Nietsche">}}
-
-{{< book
-    title="Benjamin Franklin"
-    author="Walter Isaacson">}}
-
-{{< book
-    title="The Alchemist"
-    author="Paulo Coelho">}}
-
-{{< book
-    title="Crime And Punishment"
-    author="Fyodor Dostoevsky"
-    special="true">}}
-
-{{< book
-    title="The Things They Carried"
-    author="Tim O'Brian">}}
-
-{{< book
-    title="Notes From The Underground"
-    author="Fyodor Dostoevsky"
-    special="true">}}
-
-{{< book
-    title="A Short History Of Nearly Everything"
-    author="Bill Bryson"
-    special="true">}}
-
-{{< book
-    title="The Compound Effect"
-    author="Darren Hardy">}}
-
-{{< book
-    title="Beowulf"
-    author="Ancient Tale">}}
-
-{{< book
-    title="Animal Farm"
-    author="George Orwell">}}
-
-{{< book
-    title="The Coddling Of The American Mind"
-    author="Greg Lukianoff & Jonathan Haidt">}}
-
-{{< book
-    title="The Boys In The Boat"
-    author="Daniel James Brown"
-    special="true">}}
-
-{{< book
-    title="Bad Blood"
-    author="John Carreyrou">}}
-
-{{< book
-    title="The 50th Law"
-    author="Robert Greene & 50 Cent">}}
-
-{{< book
-    title="AI Superpowers"
-    author="Kai-Fu Lee"
-    special="true">}}
-
-{{< book
-    title="The Autobiography Of Ben Franklin"
-    author="Ben Franklin">}}
-
-{{< book
-    title="Can't Hurt Me"
-    author="David Goggins">}}
-
-{{< book
-    title="The Denial Of Death"
-    author="Ernest Becker"
-    special="true">}}
-
-
-
-## 2019 - Age 16
-{{< book
-    title="The Tipping Point"
-    author="Malcom Gladwell">}}
-
-{{< book
-    title="Talking To Strangers"
-    author="Malcom Gladwell">}}
-
-{{< book
-    title="Elon Musk"
-    author="Ashlee Vance">}}
-
-{{< book
-    title="Man's Search For Meaning"
-    author="Viktor E. Frankl"
-    special="true">}}
-
-{{< book
-    title="The River Of Doubt"
-    author="Candice Millard"
-    special="true">}}
-
-{{< book
-    title="Rich Dad Poor Dad"
-    author="Robert Kiyosaki">}}
-
-{{< book
-    title="Be Obsessed Or Be Average"
-    author="Grant Cardone">}}
-
-{{< book
-    title="The Art Of War"
-    author="Sun Tzu">}}
-
-{{< book
-    title="Steve Jobs"
-    author="Walter Isaacson"
-    special="true">}}
-
-{{< book
-    title="The Snowball"
-    author="Alice Schroeder"
-    special="true">}}
-
-{{< book
-    title="The Art Of Seduction"
-    author="Robert Greene">}}
-
-{{< book
-    title="E-Myth Revisited"
-    author="Michael Gerber">}}
-
-{{< book
-    title="Andrew Carnegie"
-    author="David Nasaw"
-    special="true">}}
-
-{{< book
-    title="The Selfish Gene"
-    author="Richard Dawkins"
-    special="true">}}
-
-{{< book
-    title="Alexander Hamilton's Guide To Life"
-    author="Jeff Wilser">}}
-
-{{< book
-    title="Managing One's Self"
-    author="Peter Drucker">}}
-
-{{< book
-    title="The Curious Incident Of The Dog In The Night"
-    author="Mark Haddon">}}
-
-{{< book
-    title="Mango Street"
-    author="Sandra Cisneros">}}
-
-{{< book
-    title="Explosive Growth"
-    author="Cliff Lerner">}}
-
-{{< book
-    title="Smarter, Faster, Better"
-    author="Charles Duhigg">}}
-
-{{< book
-    title="12 Rules For Life"
-    author="Jordan B. Peterson"
-    special="true">}}
-
-
-
-## 2018 - Age 15
-{{< book
-    title="The Richest Man In Babylon"
-    author="George S. Clason"
-    special="true">}}
-
-{{< book
-    title="How To Win Friends And Influence People"
-    author="Dale Carnegie">}}
-
-{{< book
-    title="Blink"
-    author="Malcom Gladwell">}}
-
-{{< book
-    title="Drop Out And Get Schooled"
-    author="Patrick Bet-David">}}
-
-{{< book
-    title="Exactly What To Say"
-    author="Phil M. Jones">}}
-
-{{< book
-    title="Unlimited Memory"
-    author="Kevin Horsley">}}
-
-{{< book
-    title="The 1 Page Marketing Plan"
-    author="Allan Dib">}}
-
-{{< book
-    title="Flowers for Algernon"
-    author="Daniel Keyes">}}
-
-{{< book
-    title="Sell Or Be Sold"
-    author="Grant Cardone">}}
-
-{{< book
-    title="The Power Of Habit"
-    author="Charles Duhigg">}}
-
-
-
-## 2017 - Age 14
-{{< book
-    title="To Kill A Mockingbird"
-    author="Harper Lee">}}
-
-{{< book
-    title="Unbroken"
-    author="Laura Hillenbrand">}}
-
-{{< book
-    title="1984"
-    author="George Orwell">}}
-
-{{< book
-    title="Mastery"
-    author="Robert Greene"
-    special="true">}}
-
-{{< book
-    title="Excellent Sheep"
-    author="William Deresiewicz">}}
-
-{{< book
-    title="Of Mice and Men"
-    author="John Steinbeck"
-    special="true">}}
-
-{{< book
-    title="The Giver"
-    author="Lois Lowry">}}
-
-
-
-## 2016 - Age 13
-{{< book
-    title="The 48 Laws Of Power"
-    author="Robert Greene"
-    special="true">}}
+<div class="books">
+
+## 2026 (age 23)
+
+No. | Title | Author
+--- | --- | ---
+172 | The Hard Thing About Hard Things | Ben Horowitz
+171 | *Law 101* | Jay M. Feinman
+170 | Breakneck | Dan Wang
+169 | Lee Kuan Yew | Graham Allison, Robert D. Blackwill, & Ali Wyne
+168 | Richard Nixon | John A. Farrell
+167 | The Anatomy of Fascism | Robert O. Paxton
+
+
+## 2025 (age 22)
+
+No. | Title | Author
+--- | --- | ---
+166 | Willpower | Roy F. Baumeister & John Tierney
+165 | *Deng Xiaoping and the Transformation of China* | Ezra F. Vogel
+164 | The Metamorphosis | Franz Kafka
+163 | Super Pumped | Mike Isaac
+162 | *The Soul of a New Machine* | Tracy Kidder
+161 | The World For Sale | Javier Blas & Jack Farchy
+160 | *The Innovator's Dilemma* | Clayton M. Christensen
+159 | All Systems Red | Martha Wells
+158 | No Rules Rules | Reed Hastings & Erin Meyer
+157 | *The Nvidia Way* | Tae Kim
+
+
+## 2024 (age 21)
+
+No. | Title | Author
+--- | --- | ---
+156 | Poor Charlie's Almanack | Peter D. Kaufman
+155 | Nexus | Yuval Noah Harari
+154 | An Introduction to Linear Algebra | Gilbert Strang
+153 | When Einstein Walked with Gödel | Jim Holt
+152 | The C Programming Language | Brian W. Kernighan & Dennis M. Ritchie
+151 | Competitive Programmer's Handbook | Antti Laaksonen
+150 | *Going Infinite* | Michael Lewis
+149 | *Seeing Like A State* | James C. Scott
+148 | The Innovators | Walter Isaacson
+147 | Industrial Society And Its Future | Ted Kaczynski
+146 | *The Founders* | Jimmy Soni
+145 | The Cathedral & The Bazaar | Eric S. Raymond
+144 | The Man Who Solved The Market | John Steele Gordon
+143 | An Empire of Wealth | John Steele Gordon
+142 | Writing a Compiler In Go | Thorsten Ball
+141 | Killers of the Flower Moon | David Grann
+140 | *Computer Architecture: A Quantitative Approach* | John L. Hennessy & David A. Patterson
+139 | *Alexander Hamilton* | Ron Chernow
+138 | Titan: The Life of John D. Rockefeller | Ron Chernow
+
+
+## 2023 (age 20)
+
+No. | Title | Author
+--- | --- | ---
+137 | *Napoleon* | Andrew Roberts
+136 | A Tour of C++ | Bjarne Stroustrup
+135 | Efficient Go | Bartłomiej Płotka
+134 | Writing an Interpreter In Go | Thorsten Ball
+133 | *The Contrarian: Peter Thiel and Silicon Valley's Pursuit of Power* | Max Chafkin
+132 | *Elon Musk* | Walter Isaacson
+131 | The House of Morgan | Ron Chernow
+130 | The Rust Programming Language | Steve Klabnik & Carol Nichols
+129 | *The Odyssey* | Translated by Emily Wilson
+128 | *Physics for Engineers and Scientists, Vol. 1* | Hans C. Ohanian & John T. Markert
+127 | Six Easy Pieces | Richard P. Feynman
+126 | Rome: An Empire's Story | Greg Woolf
+125 | The Man From The Future | Ananyo Bhattacharya
+124 | *American Prometheus* | Kai Bird & Martin J. Sherwin
+123 | Einstein | Walter Isaacson
+122 | Algorithms to Live By | Brian Christian & Tom Griffiths
+121 | *Gödel's Proof* | Ernest Nagel & James R. Newman
+120 | The Joy of X | Steven Strogatz
+119 | *The Creature from Jekyll Island* | G. Edward Griffin
+118 | How Google Works | Eric Schmidt & Jonathan Rosenberg
+117 | *A Mind at Play* | Rob Goodman & Jimmy Soni
+116 | *The Poincaré Conjecture* | Donal O'Shea
+115 | *The Everthing Store* | Brad Stone
+114 | All the Math You Missed | Thomas A. Garrity
+113 | Cracking The Coding Interview | Gayle Laakmann Mcdowell
+112 | Chip War | Chris Miller
+111 | Empire of Pain | Patrick Radden Keefe
+110 | No Longer Human | Osamu Dazai
+109 | The Roman Empire | Gregory S. Aldrete
+108 | The Rise of Rome | Gregory S. Aldrete
+107 | *The Smartest Guys In The Room* | Bethany McLean
+106 | *The Firm* | Duff McDonald
+105 | The United States and the Middle East | Salim Yaqub
+
+
+## 2022 (age 19)
+
+No. | Title | Author
+--- | --- | ---
+104 | A Beautiful Mind | Sylvia Nasar
+103 | *How Markets Fail* | John Cassidy
+102 | The Lost Bank | Kristen Grind
+101 | *Masters of DOOM* | David Kushner
+100 | Blitzed: Drugs in the Third Reich | Norman Ohler
+99 | *Flash Boys* | Michael Lewis
+98 | The Machiavellians | James Burnham
+97 | Human Nature | Robert Greene
+96 | The Lessons Of History | Will & Ariel Durant
+95 | *Atlas Shrugged* | Ayn Rand
+94 | The Road To Serfdom | F. A. Hayek
+93 | Zero To One | Peter Thiel
+92 | *The Fountain Head* | Ayn Rand
+91 | The New Right | Michael Malice
+90 | A People's History Of The United States | Howard Zinn
+
+
+## 2021 (age 18)
+
+No. | Title | Author
+--- | --- | ---
+89 | *The Sovereign Individual* | James Dale Davidson & William Rees-Mogg
+88 | The Origin Of Virtue | Matt Ridley
+87 | The Infinite Machine | Camila Russo
+86 | The Bitcoin Standard | Saifedean Ammous
+85 | Beyond Order | Jordan B. Peterson
+84 | *Colonel Roosevelt* | Edmund Morris
+83 | 21 Lessons For The 21st Century | Yuval Noah Harari
+82 | *Homo Deus* | Yuval Noah Harari
+81 | Life 3.0 | Max Tegmark
+80 | The Nuremberg Trials | Paul Roland
+79 | Give Me Tomorrow | Patrick K. O'Donnel
+78 | In The Shadows Of The American Century | Alfred W. McCoy
+77 | How The Internet Happened | Brian McCullough
+76 | Up From Slavery | Booker T. Washington
+75 | Bury My Heart At Wounded Knee | Dee Brown
+74 | *Super Intelligence* | Nick Bostrom
+73 | *About Face* | David H. Hackworth
+72 | *All Quiet On The Western Front* | Erich Maria Remarque
+71 | *Sapiens* | Yuval Noah Harari
+70 | American Ulysses | Ronald C. White
+69 | *Theodore Rex* | Edmund Morris
+68 | Haroun And The Sea Of Stories | Salman Rushdie
+67 | *The Power Broker* | Robert Caro
+66 | Endurance: Shackleton's Incredible Voyage | Alfred Lansing
+65 | Surely You're Joking, Mr. Feynman | Richard Feynman
+64 | The Great Gatsby | F. Scott Fitzgerald
+63 | *The Rise Of Theodore Roosevelt* | Edmund Morris
+62 | *Atomic Habits* | James Clear
+61 | *Brave New World* | Aldous Huxley
+60 | Alice In Wonderland | Lewis Carroll
+59 | *The Rise And Fall Of The Third Reich* | William L. Shirer
+
+
+## 2020 (age 17)
+
+No. | Title | Author
+--- | --- | ---
+58 | Memories, Dreams, Reflections | Carl Jung
+57 | Ecce Homo | Friedrich Nietzsche
+56 | Benjamin Franklin | Walter Isaacson
+55 | The Alchemist | Paulo Coelho
+54 | *Crime And Punishment* | Fyodor Dostoevsky
+53 | The Things They Carried | Tim O'Brian
+52 | *Notes From The Underground* | Fyodor Dostoevsky
+51 | *A Short History Of Nearly Everything* | Bill Bryson
+50 | The Compound Effect | Darren Hardy
+49 | Beowulf | Ancient Tale
+48 | Animal Farm | George Orwell
+47 | The Coddling Of The American Mind | Greg Lukianoff & Jonathan Haidt
+46 | *The Boys In The Boat* | Daniel James Brown
+45 | Bad Blood | John Carreyrou
+44 | The 50th Law | Robert Greene & 50 Cent
+43 | *AI Superpowers* | Kai-Fu Lee
+42 | The Autobiography Of Ben Franklin | Ben Franklin
+41 | Can't Hurt Me | David Goggins
+40 | *The Denial Of Death* | Ernest Becker
+
+
+## 2019 (age 16)
+
+No. | Title | Author
+--- | --- | ---
+39 | The Tipping Point | Malcom Gladwell
+38 | Talking To Strangers | Malcom Gladwell
+37 | Elon Musk | Ashlee Vance
+36 | *Man's Search For Meaning* | Viktor E. Frankl
+35 | *The River Of Doubt* | Candice Millard
+34 | Rich Dad Poor Dad | Robert Kiyosaki
+33 | Be Obsessed Or Be Average | Grant Cardone
+32 | The Art Of War | Sun Tzu
+31 | *Steve Jobs* | Walter Isaacson
+30 | *The Snowball* | Alice Schroeder
+29 | The Art Of Seduction | Robert Greene
+28 | E-Myth Revisited | Michael Gerber
+27 | *Andrew Carnegie* | David Nasaw
+26 | *The Selfish Gene* | Richard Dawkins
+25 | Alexander Hamilton's Guide To Life | Jeff Wilser
+24 | Managing One's Self | Peter Drucker
+23 | The Curious Incident Of The Dog In The Night | Mark Haddon
+22 | Mango Street | Sandra Cisneros
+21 | Explosive Growth | Cliff Lerner
+20 | Smarter, Faster, Better | Charles Duhigg
+19 | *12 Rules For Life* | Jordan B. Peterson
+
+
+## 2018 (age 15)
+
+No. | Title | Author
+--- | --- | ---
+18 | *The Richest Man In Babylon* | George S. Clason
+17 | How To Win Friends And Influence People | Dale Carnegie
+16 | Blink | Malcom Gladwell
+15 | Drop Out And Get Schooled | Patrick Bet-David
+14 | Exactly What To Say | Phil M. Jones
+13 | Unlimited Memory | Kevin Horsley
+12 | The 1 Page Marketing Plan | Allan Dib
+11 | Flowers for Algernon | Daniel Keyes
+10 | Sell Or Be Sold | Grant Cardone
+9 | The Power Of Habit | Charles Duhigg
+
+
+## 2017 (age 14)
+
+No. | Title | Author
+--- | --- | ---
+8 | To Kill A Mockingbird | Harper Lee
+7 | Unbroken | Laura Hillenbrand
+6 | 1984 | George Orwell
+5 | *Mastery* | Robert Greene
+4 | Excellent Sheep | William Deresiewicz
+3 | *Of Mice and Men* | John Steinbeck
+2 | The Giver | Lois Lowry
+
+
+## 2016 (age 13)
+
+No. | Title | Author
+--- | --- | ---
+1 | *The 48 Laws Of Power* | Robert Greene
+
+</div>

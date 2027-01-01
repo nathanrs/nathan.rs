@@ -1,0 +1,13 @@
+{{- $destination := .Destination -}}
+{{- $url := urls.Parse .Destination -}}
+{{- if and $url.Path (not $url.IsAbs) -}}
+  {{- with .Page.GetPage $url.Path -}}
+    {{- $destination = .RelPermalink -}}
+    {{- with $url.Fragment -}}{{- $destination = printf "%s#%s" $destination . -}}{{- end -}}
+  {{- else -}}
+    {{- if not (os.FileExists (path.Join "static" $url.Path)) -}}
+      {{- warnf "%s links to %s, which doesn't exist" .Page.RelPermalink .Destination -}}
+    {{- end -}}
+  {{- end -}}
+{{- end -}}
+{{- return $destination -}}

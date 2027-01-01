@@ -8,7 +8,7 @@ Lately, I've been coming across many blogs that have weird font-size rendering i
 
 Below is a screenshot of the issue from a website where I've seen this occur. I found this example from Hacker News while I was on phone.
 
-<img alt="code block issue" src="/images/ios-render-issue.webp">
+<figure><img alt="code block issue" src="/images/ios-render-issue.webp"></figure>
 
 As you can see, the text-size isn't uniform across code block lines. I've seen this issue across many blogs that compile markdown files to HTML such as sites built using Hugo, Jekyll, or even [custom md-to-html shell scripts](https://github.com/git-bruh/site).
 
@@ -111,6 +111,9 @@ Perhaps longer lines overflow (in some sense) and the browser tries to handle th
 ## Souls Saved
 Below is a list of all the websites that added the fix. If this helped you, file an issue [here](https://github.com/nathanrs/nathan.rs/issues) and I'll add you!
 
+<figure>
+<figcaption><i>Table 1.</i> Websites that added the fix.</figcaption>
+
 Website | Date
 --- | ---
 [nathan.rs](https://nathan.rs) | 2023-09-06
@@ -121,3 +124,5 @@ Website | Date
 [prose.nsood.in](https://prose.nsood.in) | 2025-09-27
 [kn4ughty.com](https://kn4ughty.com) | 2026-05-27
 [michaelhoward.kiwi](https://michaelhoward.kiwi) | 2026-06-15
+
+</figure>

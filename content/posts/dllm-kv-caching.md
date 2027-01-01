@@ -1,10 +1,10 @@
 ---
 title: "KV Caching for dLLMs is Noise Process Agnostic"
 date: 2026-06-26T18:31:55-07:00
-tags: ["Language Models"]
-featured: false
+tags: ["Systems & Performance"]
 hero: "/js/diffusion-noise.js"
-heroHeight: 146
+heroHeight: 191px
+heroPhoneHeight: 330px
 ---
 
 The typical language model is **autoregressive** (AR): it predicts one token at a time, left to right, each token conditioned on the ones before it. This bakes in two limitations: it spends one forward pass per token, so latency grows linearly with length regardless of how hard each token is to predict, and it cannot revise earlier tokens if later context makes them appear wrong.
@@ -18,13 +18,13 @@ Despite side-stepping these two problems, diffusion language models have one maj
 AR generation is cheap because of **KV caching**. The causal attention mask means each position attends only to earlier ones, so a token's keys and values (its internal state in the attention mechanism) are fixed the moment they're computed. No later token can change them. You compute each token's KV once, store it, and reuse it for the rest of generation.
 Without caching, generating $n$ tokens costs on the order of $n^2$ work; with it, it's roughly linear.
 
-<!-- anim: AR generation with KV caching -->
-<figure class="post-anim"><canvas data-anim="ar-cache" style="height: 126px" role="img" aria-label="Autoregressive generation: each token is computed once, then cached and reused. The active token reads all cached tokens to its left."></canvas></figure>
+<!-- anim: AR generation. Each token computes its own keys and values and reads the cached ones to its left. -->
+<figure><canvas data-anim="ar-cache" style="--height: 108px" role="img" aria-label="Autoregressive generation of eight tokens above a row of cached keys and values. Each new token computes one cache entry and reads every entry before it. Earlier entries never change."></canvas><figcaption><i>Fig. 1.</i> Autoregressive generation. Each token’s keys and values are computed once, then only read.</figcaption></figure>
 
 Diffusion language models use **bidirectional** attention with no causal mask, so every token attends to every other token.[^bert] That means if a token changes anywhere in the sequence, it shifts the keys and values of all the others. And since generation works by changing tokens every step, every position's keys and values can drift at every step. Thus, diffusion models can't use normal KV caching.
 
-<!-- anim: diffusion generation, every position drifts every step -->
-<figure class="post-anim"><canvas data-anim="diffusion-drift" style="height: 79px" role="img" aria-label="Diffusion generation: the whole sequence is present at once, and as each step changes tokens, drift accumulates across every position."></canvas></figure>
+<!-- anim: the same drawing for diffusion. Each step changes two or three tokens, and arrows run from each of them to every cache entry. -->
+<figure><canvas data-anim="diffusion-drift" style="--height: 108px" role="img" aria-label="Diffusion generation of eight tokens above their keys and values. At every step a few tokens change, and every position's keys and values change with them."></canvas><figcaption><i>Fig. 2.</i> Diffusion. Every token that changes shifts the keys and values at every position.</figcaption></figure>
 
 The good news is that generation quality is robust to slight key and value drift. KV cache approximation (using stale KV states and refreshing them periodically) allows dLLMs to reuse cached KV states without sacrificing quality. Once you allow approximate caching, the question stops being "is caching possible" and becomes a tradeoff: how much can you reuse, and how stale can it get, before quality starts to slip?
 
@@ -43,13 +43,13 @@ There are many ways to "destroy information." For text, the two noise processes 
 
 **Masked diffusion** replaces tokens with a special `[MASK]` token. Generation looks like filling in blanks. This is BERT-style masking turned into a generative process, and it's what powers most of the diffusion models you've heard of, like [LLaDA](https://arxiv.org/abs/2502.09992), Dream, Inception's Mercury, and [Gemini Diffusion](https://deepmind.google/models/gemini-diffusion/).
 
-<!-- anim: masked generation -->
-<figure class="post-anim"><canvas data-anim="masked" style="height: 70px" role="img" aria-label="Masked diffusion: every position starts as [MASK], then flips to a real word and is fixed. You can always tell which positions are unresolved."></canvas></figure>
+<!-- anim: masked generation, with a count of changes under each word -->
+<figure><canvas data-anim="masked" style="--height: 50px" role="img" aria-label="Masked diffusion: every position starts as a mask, turns into a word once and stays fixed. Every count ends at 1."></canvas><figcaption><i>Fig. 3.</i> Masked diffusion. The numbers count how often each word has changed.</figcaption></figure>
 
 **Uniform diffusion** replaces tokens with a *random vocabulary token* instead. Generation looks like going from nonsense to coherent text.
 
-<!-- anim: uniform generation -->
-<figure class="post-anim"><canvas data-anim="uniform" style="height: 70px" role="img" aria-label="Uniform diffusion: every position always shows a real, ordinary-looking word, so corrupted and correct positions are indistinguishable and any position can change at any step."></canvas></figure>
+<!-- anim: uniform generation, with a count of changes under each word -->
+<figure><canvas data-anim="uniform" style="--height: 50px" role="img" aria-label="Uniform diffusion: every position always shows an ordinary word, and any of them can change at any step. The counts end between 1 and 3."></canvas><figcaption><i>Fig. 4.</i> Uniform diffusion. A word can change any number of times.</figcaption></figure>
 
 These two ways of adding noise lead to very different behavior and properties during generation.
 
@@ -67,13 +67,13 @@ The space of decoding strategies is much larger for diffusion than for AR. AR ha
 
 In both noise processes, that decision is usually confidence-based:[^conf] each step updates the positions the model is most sure about. And the positions it's most sure about tend to sit right next to context that's already resolved. Since the prompt anchors the left, confidence-based decoding ends up filling in roughly left to right on its own, without anyone enforcing an order.
 
-<!-- anim: confidence fills in left to right -->
-<figure class="post-anim"><canvas data-anim="confidence-ltr" style="height: 67px" role="img" aria-label="A fluctuating confidence level across positions, running higher near the resolved context on the left and lower on the right, so confidence-based decoding tends to progress left to right without being forced to."></canvas></figure>
+<!-- anim: bars of confidence over 20 positions. Each round decodes the positions above a dashed threshold, which are mostly next to what is already decoded. -->
+<figure><canvas data-anim="confidence-ltr" style="--height: 110px" role="img" aria-label="Confidence at each of 20 positions, highest next to the decoded words on the left. Each round decodes the positions above the threshold, so decoding moves roughly left to right."></canvas><figcaption><i>Fig. 5.</i> The bars are the model’s confidence at each position. It decodes the ones over the threshold.</figcaption></figure>
 
 **Block-wise** generation just draws a clean boundary around this: treat one contiguous block as the region you're actively working on, and treat everything outside it as not currently changing. That's the setup [Fast-dLLM](https://arxiv.org/abs/2505.22618) uses for masked diffusion: cache the prompt and the decoded tokens, and recompute only the active block. It reaches speedups of up to around 27×.[^fastdllm-27x]
 
-<!-- anim: block-wise decoding / local drift map -->
-<figure class="post-anim"><canvas data-anim="blockwise" style="height: 72px" role="img" aria-label="Block-wise decoding: an active block sweeps left to right. Inside the block positions drift heavily and are recomputed each step; the prompt, completed blocks, and future blocks stay cool and cached."></canvas></figure>
+<!-- anim: block-wise decoding. The active block is gray and fills with dots, then the next block becomes active. -->
+<figure><canvas data-anim="blockwise" style="--height: 86px" role="img" aria-label="Block-wise decoding of a prompt and three blocks. Only the active block is recomputed each step; the prompt, finished blocks and future blocks are cached."></canvas><figcaption><i>Fig. 6.</i> Block-wise decoding. A dot is a decoded token.</figcaption></figure>
 
 This left-to-right preference is noise process agnostic: any confidence-based decoding algorithm tends to produce it, no matter how tokens are corrupted.
 
@@ -81,8 +81,8 @@ This left-to-right preference is noise process agnostic: any confidence-based de
 
 When a token changes, the disturbance to the cache is concentrated on that token and its immediate neighbors, and it falls off quickly with distance in both directions.[^drift] Under block-wise generation, where the changing tokens are penned into one block, almost all the drift piles up inside the current block.
 
-<!-- anim: local KV drift around a changing token -->
-<figure class="post-anim"><canvas data-anim="drift-local" style="height: 78px" role="img" aria-label="When one token changes, KV drift spikes at that position and falls off sharply with distance in both directions; positions a few steps away barely move."></canvas></figure>
+<!-- anim: one token changes, and bars show the drift at every position, falling off quickly on both sides -->
+<figure><canvas data-anim="drift-local" style="--height: 91px" role="img" aria-label="When one token changes, its own keys and values move the most, its neighbors' move less, and positions a few steps away barely move."></canvas><figcaption><i>Fig. 7.</i> How far each position’s keys and values move when the gray token changes.</figcaption></figure>
 
 These two properties are what dLLM caching strategies depend on, and neither depends on the noise process. So the masked diffusion caching strategies port over almost directly: cache the stable regions, recompute the changing one, and refresh all positions occasionally. My uniform-cache engine is essentially that, and it runs more than an order of magnitude faster than the uncached baseline with no meaningful quality loss (tested on 3B and 10B parameter models).
 
@@ -96,14 +96,14 @@ Uniform diffusion has none of that structure, and the same behavior shows up any
 
 Please cite this work as:
 
-```
+```text
 Barry, Nathan. "KV Caching for dLLMs is Noise Process Agnostic".
 nathan.rs (Jun 2026). https://nathan.rs/posts/dllm-kv-caching.
 ```
 
 Or use the BibTex citation:
 
-```
+```bibtex
 @article{barry2026dllmcache,
   title   = "KV Caching for dLLMs is Noise Process Agnostic",
   author  = "Barry, Nathan",

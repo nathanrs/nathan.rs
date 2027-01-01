@@ -3,7 +3,8 @@ title: "Language Modeling Without Neural Networks"
 date: 2026-01-17T18:47:03-06:00
 tags: ["Language Models"]
 hero: "/js/unbounded-n-gram.js"
-heroHeight: 498
+heroHeight: 396px
+heroPhoneHeight: 442px
 ---
 
 Generating Shakespeare has become the ["Hello World"](https://en.wikipedia.org/wiki/%22Hello,_World!%22_program) of language models.[^1]
@@ -26,24 +27,35 @@ AABBCCBC
 
 We could model this with n-grams of various sizes. For a unigram ($n=1$), since there are no previous tokens, we just count how many times each character appears in the dataset:
 
-```
-Counts:       Probabilities:
-A: 2          A: .25
-B: 3          B: .375
-C: 3          C: .375
-```
+<figure>
+<figcaption><i>Table 1.</i> Unigram counts and probabilities.</figcaption>
+
+| | count | probability |
+|---|---:|---:|
+| A | 2 | .25 |
+| B | 3 | .375 |
+| C | 3 | .375 |
+
+</figure>
 
 If we wanted to generate more of the sequence, we could sample from this probability distribution to generate the next token. To gain better modeling capability, we can expand $n$ from $1$ to $2$ to include the context of the previous character (thus, a bigram).
 
 This causes our lookup table to go from a list of size $n$ to a matrix of size $n\times n$, where the columns are the previous character and the rows are the current character:
 
-```
-Counts:            Probabilities:
-   A  B  C             A    B    C
-A  1  0  0         A  .5    0    0
-B  1  1  1         B  .5  .33   .5
-C  0  2  1         C   0  .66   .5
-```
+<figure>
+<figcaption><i>Table 2.</i> Bigram counts and probabilities.</figcaption>
+<table>
+<thead>
+<tr><th></th><th colspan="3">count</th><th></th><th colspan="3">probability</th></tr>
+<tr><th></th><th>A</th><th>B</th><th>C</th><th></th><th>A</th><th>B</th><th>C</th></tr>
+</thead>
+<tbody>
+<tr><td>A</td><td>1</td><td>0</td><td>0</td><td></td><td>.5</td><td>0</td><td>0</td></tr>
+<tr><td>B</td><td>1</td><td>1</td><td>1</td><td></td><td>.5</td><td>.33</td><td>.5</td></tr>
+<tr><td>C</td><td>0</td><td>2</td><td>1</td><td></td><td>0</td><td>.66</td><td>.5</td></tr>
+</tbody>
+</table>
+</figure>
 
 To generate more of the sequence, we would look at the last character and sample from its column, as each column represents the probability distribution over the potential next tokens.[^2]
 
@@ -55,32 +67,13 @@ Increasing $n$ allows us to have a larger context length, but it also causes the
 
 Instead of computing the lookup table for all n-grams for a specific $n$, we can instead simulate any arbitrary n-gram lookup table for a dataset by using a [suffix array](https://en.wikipedia.org/wiki/Suffix_array). This makes using n-grams for large $n$ tractable.
 
-A **suffix array** is a sorted array of all suffixes of a piece of text. It is easiest to understand with an example. Let's take the same example as before, but with each character's index below it:
+A **suffix array** is a sorted array of all suffixes of a piece of text. It is easiest to understand with an example. Let's take the same dataset as before, list all of its suffixes (including their starting position index), and sort them lexicographically:
 
-```
-A A B B C C B C   # Dataset
-0 1 2 3 4 5 6 7   # Token Indices
-```
-
-Below is a list of all the suffixes of this string (including their starting position index), along with a lexographically sorted version:
-
-```
-Suffixes:           Sorted:
-0: AABBCCBC         0 -> AABBCCBC   # Lexigraphically smallest
-1:  ABBCCBC         1 -> ABBCCBC
-2:   BBCCBC         2 -> BBCCBC
-3:    BCCBC         6 -> BC
-4:     CCBC         3 -> BCCBC
-5:      CBC         7 -> C
-6:       BC         5 -> CBC
-7:        C         4 -> CCBC       # Lexigraphically largest
-```
+<!-- anim: the dataset sits on top with its indices. Each suffix is cut from it in turn and hangs under its own letters, then the suffixes move one at a time into sorted order, carrying their indices. The part of the dataset in play is gray. -->
+<figure><canvas data-anim="suffix" style="--height: 244px" role="img" aria-label="The eight suffixes of AABBCCBC are listed by the index they start at, then move one at a time into sorted order. Their starting indices end up as the suffix array 0, 1, 2, 6, 3, 7, 5, 4."></canvas><figcaption><i>Fig. 1.</i> Building the suffix array of <code>AABBCCBC</code>.</figcaption></figure>
 
 The suffix array is an array, not of suffixes, but of their **indices** in this sorted order. These indices act as pointers into the original dataset, in which we can retrieve the suffixes.
 We can see that the suffix array for this example is `[0, 1, 2, 6, 3, 7, 5, 4]`.
-
-<!-- anim: suffix -->
-<figure class="post-anim"><canvas data-anim="suffix" style="height: 208px" role="img" aria-label="The suffixes of AABBCCBC slide from text order into sorted order, and their starting indices are read off as the suffix array 0, 1, 2, 6, 3, 7, 5, 4."></canvas></figure>
 
 Below is a simple Python implementation for constructing this data structure:
 
@@ -194,8 +187,8 @@ In my algorithm, we select $k$ n-grams to interpolate. To select which ones:
 2. **Back off** until the next $n$ has a new $m$ **which is greater than the previously seen** $m$ (and thus has a different probability distribution).
 3. **Repeat $k$ times** and **mix these $k$ probability distributions** (with exponential weight decay or something similar).
 
-<!-- anim: interp -->
-<figure class="post-anim"><canvas data-anim="interp" style="height: 364px" role="img" aria-label="The context ly trample on their so is shortened one character at a time. The full context appears once and predicts v. Backing off to n-their-so gives 2 matches, and to space-their-so gives 9. The three levels are weighted by 1, 0.1 and 0.01 and mixed: v 87.6 percent, u 10.1 percent, and l, n, c under 1 percent each."></canvas></figure>
+<!-- anim: three rows, one per level. Each shortens the context until the match count rises, reads the next-letter counts, and adds them to the weighted sum. -->
+<figure><canvas data-anim="interp" style="--height: 214px" role="img" aria-label="The context ly trample on their so is shortened one character at a time. The full context appears once and predicts v. Backing off to n-their-so gives 2 matches, and to space-their-so gives 9. The three levels are weighted by 1, 0.1 and 0.01 and added: v 87.6 percent, u 10.1 percent, and l, n, c 0.8 percent each."></canvas><figcaption><i>Fig. 2.</i> Backing off and mixing three levels. The context is shortened until the number of matches goes up.</figcaption></figure>
 
 This gives us a distribution that's heavily weighted toward the longest context (biasing towards larger $n$) but allows for diversity from shorter contexts (to prevent verbatim copying).
 
@@ -286,7 +279,8 @@ For `numMatches`, the first level's median is $m=1$ (what we expected) and the s
 
 Below is the same animation as above, comparing the generation quality and speed of both models. The first thing that sticks out is the difference in generation speed. We can see that my infini-gram implementation takes `0.08` seconds for generation ($k=2$, running on my M1 CPU), **250x** faster than the 10M parameter nanoGPT implementation (trained for 2500 steps on my M1 GPU).
 
-<figure class="post-anim"><canvas data-anim="race" style="height: 498px" role="img" aria-label="Infini-gram and nanoGPT each generating 1,000 characters of Shakespeare. Infini-gram finishes in 0.08 seconds; nanoGPT takes 19.76 seconds."></canvas></figure>
+<!-- anim: both outputs written at 2.5 times their real speeds, with line numbers in gray, over a bar of each one’s running time -->
+<figure><canvas data-anim="race" style="--height: 396px; --phone-height: 442px" role="img" aria-label="Infini-gram and nanoGPT each generating 1,000 characters of Shakespeare, played at 2.5 times real speed. Infini-gram finishes in 0.08 seconds; nanoGPT takes 19.76 seconds."></canvas><figcaption><i>Fig. 3.</i> Both models writing 1,000 characters, at 2.5× speed.</figcaption></figure>
     
 An important thing to note is that suffix arrays do not require GPUs at all and require minimal CPUs and RAM.[^4] The suffix array can stay entirely on disk when performing the binary search, only pulling in one page at each step in a sequential manner (thus, it doesn't benefit from more RAM or CPU cores).
 
@@ -341,20 +335,25 @@ You can pull the weights and play with the model [here](https://github.com/natha
 
 As mentioned previously, the Infini-gram paper doesn't measure perplexity. The main reason is that the sampling technique they used produces an **infinite perplexity**.
 
-Sparse samples (suffixes with only one match) gives us a probability distribution where one token has $100\\%$ probability while every other token has $0\\%$.
+Sparse samples (suffixes with only one match) gives us a probability distribution where one token has 100% probability while every other token has 0%.
 Thus, the correct token may have a zero probability assigned to it, leading to infinite or insanely high (if using n-gram [smoothing](https://en.wikipedia.org/wiki/Word_n-gram_language_model#Smoothing_techniques)) perplexity scores.
 
 Our **Selective Back-off Interpolation Sampling** solves this by mixing in increasingly diverse probability distributions that contain fewer (and less likely) tokens with zero probabilities.
 
 Here are the train and validation perplexities for a variety of $k$.
 
-```
-(k=1)  train ppl: 1.00    val ppl: 4036.19   # Verbatim copying
-(k=2)  train ppl: 1.17    val ppl:   97.73
-(k=3)  train ppl: 1.28    val ppl:   18.24
-(k=5)  train ppl: 1.42    val ppl:    7.10 
-(k=-1) train ppl: 1.45    val ppl:    6.06   # Uses all levels, maximum k
-```
+<figure>
+<figcaption><i>Table 3.</i> Perplexity as more levels are used.</figcaption>
+
+| $k$ | train | validation | |
+|---:|---:|---:|---|
+| 1 | 1.00 | 4036.19 | verbatim copy |
+| 2 | 1.17 | 97.73 | |
+| 3 | 1.28 | 18.24 | |
+| 5 | 1.42 | 7.10 | |
+| all | 1.45 | 6.06 | |
+
+</figure>
 
 We can see that as $k$ increases, so does the train perplexity, while the validation perplexity decreases. This is analogous to overfitting in normal neural networks. By overfitting to the training data, we get a model with lower train loss and perplexity, but worse generalization capabilities for unseen data.
 
@@ -398,7 +397,7 @@ Maybe another weekend I'll investigate this!
 
 A language model assigns a probability to each possible next token given the context. The probability the model assigns to a sequence is called the **likelihood**. For a test sequence of tokens, $x_1, x_2, ..., x_N$, the likelihood is:
 
-$$P(x_1, x_2, ..., x_N) = P(x_1) \cdot P(x_2|x_1) \cdot P(x_3|x_1, x_2) \cdots P(x_N|x_{\lt N})$$
+$$P(x_1, ..., x_N) = P(x_1) \cdot P(x_2|x_1) \cdots P(x_N|x_{\lt N})$$
 
 A better model assigns higher probability to the test sequence, so higher likelihood is better. However, likelihood gets exponentially small as sequences get longer (multiplying many probabilities between 0 and 1), making it impractical to work with directly.
 
@@ -422,14 +421,14 @@ Why exponentiate back? Perplexity has an intuitive interpretation: it represents
 ## Citation
 Please cite this work as:
 
-```
+```text
 Barry, Nathan. "Language Modeling Without Neural Networks".
 nathan.rs (Jan 2026). https://nathan.rs/posts/unbounded-n-gram.
 ```
 
 Or use the BibTex citation:
 
-```
+```bibtex
 @article{barry2026ngram,
   title   = "Language Modeling Without Neural Networks",
   author  = "Barry, Nathan",

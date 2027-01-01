@@ -68,7 +68,7 @@ Finally, we can answer our original question. An autograd engine is a program th
 
 This is typically done by creating a computation graph which is a directed acyclic graph (DAG) that represents an expression into its operands and operators. An image is worth a thousand words, the image below should give you a good idea:
 
-<img alt="micrograd computation graph" src="/images/micrograd-graphviz.webp">
+<figure><img alt="micrograd computation graph" src="/images/micrograd-graphviz.webp"></figure>
 
 This image is a computation graph visual generated from Andrej Karpathy's micrograd repo. Micrograd is a small scalar-based autograd engine written in Python. It in total is only a couple hundred lines of code, and I highly recommend anyone who hasn't seen it to watch it.
 
@@ -130,7 +130,7 @@ We'll find here that when we construct a new Value via `New()`, the Value instan
 
 Now what is this `d.DisplayGraph` method? In Andrej Karpathy's tutorial, he uses a Python library to display a nice visual of the computation graph. The `d.DisplayGraph` method is something I wrote to print a text representation of the computation graph to the terminal.
 
-```txt
+```
 ❯ go run main.go
  4 {  + [-6 10] }
 -------------------
@@ -247,7 +247,7 @@ func main() {
 
 This training loop does the forward, backward, and update steps 6 times.
 
-```txt
+```
 ❯ go run main.go
 Iter:  0, Loss: 10.24, w: 1.68
 Iter:  1, Loss: 0.4096, w: 1.936
@@ -262,39 +262,39 @@ We can see that after only 6 iterations, it already found the correct value of `
 If you're curious, here is what the computation graph looks like after the first iteration and after the last. I changed the `.DisplayGraph()` to look a little nicer.
 
 After the first iteration:
-```txt
+```
 ❯ go run main.go
 data 10.2400 | grad 1.0000 | prev { Pow [-3.2 2] }
------------------------------------------------------------
+----------------------------------------------------
 data -3.2000 | grad -6.4000 | prev { + [0.8 -4] }
 data 2.0000 | grad -0.1741
------------------------------------------------------------
+----------------------------------------------------
 data 0.8000 | grad -6.4000 | prev { * [1.68 2] }
 data -4.0000 | grad -6.4000 | prev { * [4 -1] }
------------------------------------------------------------
+----------------------------------------------------
 data 1.6800 | grad -12.8000
 data 2.0000 | grad -2.5600
 data 4.0000 | grad 6.4000
 data -1.0000 | grad -25.6000
------------------------------------------------------------
+----------------------------------------------------
 ```
 
 After the final iteration:
-```txt
+```
 ❯ go run main.go
 data 0.0000 | grad 0.0000 | prev { Pow [-3.2768e-07 2] }
------------------------------------------------------------
+----------------------------------------------------
 data -0.0000 | grad 0.0000 | prev { + [3.99999967232 -4] }
 data 2.0000 | grad 0.0000
------------------------------------------------------------
+----------------------------------------------------
 data 4.0000 | grad 0.0000 | prev { * [1.99999983616 2] }
 data -4.0000 | grad 0.0000 | prev { * [4 -1] }
------------------------------------------------------------
+----------------------------------------------------
 data 2.0000 | grad -0.0000
 data 2.0000 | grad -5.3333
 data 4.0000 | grad 8.0000
 data -1.0000 | grad 0.0000
------------------------------------------------------------
+----------------------------------------------------
 ```
 
 You can check out the [github repo here](https://github.com/nathanrs/go-micrograd) for further implementation details. It contains a much larger model (41 parameters, 3 layers, with tanh activation functions) and the implementation details of the other operations.

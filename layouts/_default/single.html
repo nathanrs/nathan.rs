@@ -1,28 +1,36 @@
 {{ define "main" }}
-<article class="markdown book-post">
+<article class="markdown">
     <header class="post-masthead">
         <h1>{{ .Title }}</h1>
-        {{ with or .Description .Params.subtitle }}
+        {{ with .Description }}
         <p class="post-description">{{ . | plainify }}</p>
         {{ end }}
         {{ if not .Date.IsZero }}
         <div class="post-byline">
-            <span>{{ default "Nathan Barry" .Params.author }}</span>
-            <span>{{ partial "docs/date" (dict "Date" .Date "Format" $.Site.Params.BookDateFormat) }}</span>
+            <span>Nathan Barry</span>
+            <span>{{ .Date.Format "January 2, 2006" }}</span>
         </div>
         {{ end }}
     </header>
 
-    {{ partial "docs/hero" . }}
+    {{ with .Params.hero }}
+    <figure class="post-hero" aria-label="Post visual">
+        <canvas data-anim="hero" style="{{ printf "--height: %s; --phone-height: %s" $.Params.heroHeight $.Params.heroPhoneHeight | safeCSS }}" role="img" aria-label="{{ $.Title }}"></canvas>
+    </figure>
+    {{ end }}
 
     <div class="post-reading-grid">
         <aside class="post-toc">
             {{ partial "docs/toc" . }}
         </aside>
-        <div class="book-post-content markdown-inner" id="introduction">{{- .Content -}}</div>
+        <div class="post-content" id="introduction">{{- .Content -}}</div>
         <aside class="post-sidenotes" aria-label="Footnotes"></aside>
     </div>
 </article>
-{{/* Optional module for inline animations on posts without a script hero. */}}
-{{ with .Params.script }}<script type="module" src="{{ . | relURL }}"></script>{{ end }}
+{{ with or .Params.hero .Params.script }}
+<script type="module" src="{{ . | relURL }}"></script>
+{{ end }}
+{{ range slice "toc-scroll.js" "post-enhancements.js" }}
+<script>{{ (resources.Get . | resources.Minify).Content | safeJS }}</script>
+{{ end }}
 {{ end }}

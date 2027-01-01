@@ -1,78 +1,131 @@
-/*
-  Visuals for "Diffusion LLMs are Faster at Writing Code".
+// The text and speeds are from the post's recorded runs. Which tokens land in the same pass is made up.
 
-  The grape example, rebuilt from the post's original animation script
-  (grape-animation.py): the prompt "Repeat the word grape over and over again."
-  followed by 120 "grape" tokens. A diffusion model with confidence-aware
-  parallel decoding fills every token in one step; speculative decoding with
-  k = 5 commits five per step, 24 steps in all.
-*/
+import { appear, BEAT_MS, clamp, CLOCK_ROW, clocks, figure, hash, mount, paragraph, proseType, textHeight, TITLE, width } from "./textbook.js";
 
-import { colors, COOL, rgb, ease, seg, SANS_S, SANS_B, MONO_S, REDUCE, rrect, label, run, mount } from "./post-anim.js";
+const CODE = `class Node:
+    def __init__(self, key):
+        self.left = None
+        self.right = None
+        self.val = key
 
-const PROMPT = "Repeat the word grape over and over again.";
-const N = 120,
-  K = 5,
-  STEPS = N / K;
-// token cell size; smaller on narrow screens
-const cellW = (W) => (W < 520 ? 34 : 44);
-const CH = 16,
-  CG = 4;
-const START = 1.0, // both start after a pause on the empty sequence
-  SPEC_STEP = 0.22,
-  HOLD = 3;
-const CYCLE = START + STEPS * SPEC_STEP + HOLD;
+class BinarySearchTree:
+    def __init__(self):
+        self.root = None
 
-const perRow = (W) => Math.max(4, Math.floor((W - 4 + CG) / (cellW(W) + CG)));
-const gridH = (W) => Math.ceil(N / perRow(W)) * (CH + CG);
-const panelH = (W) => 22 + 18 + gridH(W) + 8;
+    def insert(self, key):
+        if self.root is None:
+            self.root = Node(key)
+        else:
+            self._insert(self.root, key)
 
-function grape(canvas) {
-  run(
+    def _insert(self, node, key):
+        if key < node.val:
+            if node.left is None:
+                node.left = Node(key)
+            else:
+                self._insert(node.left, key)`.split("\n");
+const STORY = [
+  "Thomas handed her a small, mysterious device, explaining that it was a time machine.\n\n",
+  "As they stepped into the device, Amelia felt a sudden jolt, and the world around her began to spin. ",
+  "When she opened her eyes, she found herself standing in a lush, green valley, surrounded by towering mountains and a sparkling river. ",
+  "This was no longer her own time, but an ancient civilization, long lost to history.\n\n",
+  "Amelia explored cautiously, her heart pounding with excitement.",
+];
+
+const TOKENS_PER_SECOND = { grape: 108.41, code: 72.14, prose: 31.01 },
+  WINDOW = 8,
+  PASS_SECONDS = WINDOW / TOKENS_PER_SECOND.grape,
+  PASS_MS = 0.22 * BEAT_MS;
+// Qwen's pre-tokenizer, with a split at each capital.
+const TOKEN = /'(?:s|t|re|ve|m|ll|d)|[^\r\n\p{L}\p{N}]?(?:\p{Lu}?\p{Ll}+|\p{Lu}+)|\p{N}| ?[^\s\p{L}\p{N}]+[\r\n]*|\s*[\r\n]+|\s+(?!\S)|\s+/gu;
+
+function writing(name, text) {
+  const tokens = text.match(TOKEN),
+    rate = TOKENS_PER_SECOND[name],
+    passesPerWindow = WINDOW / (rate * PASS_SECONDS);
+  const passOf = (i) => {
+    const first = i - (i % WINDOW),
+      [from, to] = [first, first + WINDOW].map((n) => Math.round((n / WINDOW) * passesPerWindow));
+    let sooner = 0;
+    for (let j = first; j < first + WINDOW; j++) sooner += hash(j) < hash(i);
+    return from + Math.floor((sooner * (to - from)) / WINDOW);
+  };
+  const passes = tokens.flatMap((token, i) => Array(token.length).fill(passOf(i)));
+  const words = [...text.matchAll(/(?:\n+ *)?(\S+)/g)].map(({ 0: word, 1: shown, index }) => {
+    const end = index + word.length;
+    return { word, shown, pass: Math.max(...passes.slice(end - shown.length, end)) };
+  });
+  const seconds = tokens.length / rate;
+  return { name, words, lines: words.map(({ word }) => word), seconds, reading: seconds.toFixed(1) };
+}
+
+function hero(canvas) {
+  const GAP = 40,
+    STACKED = 28,
+    CLOCKS_H = 16 + 2 * CLOCK_ROW,
+    START = 0.5 * BEAT_MS;
+  const narrow = (W) => W < 560,
+    column = (W) => (narrow(W) ? W : (W - GAP) / 2),
+    type = (W) => ({ ...proseType(W), ...(W < 640 && { type: "codeSmall" }) });
+  const RUNS = narrow(canvas.clientWidth)
+    ? [writing("code", CODE.slice(0, 9).join("\n")), writing("prose", STORY.slice(1, 3).join("").trim())]
+    : [writing("code", CODE.slice(6).join("\n")), writing("prose", STORY.join(""))];
+  const textH = (W) => RUNS.map(({ lines }) => textHeight(lines, column(W), type(W)));
+  const longest = Math.max(...RUNS.map(({ seconds }) => seconds));
+
+  figure(
     canvas,
-    (W) => panelH(W) * 2 + 18,
-    (ctx, W, H, now) => {
-      const C = colors();
-      const t = REDUCE ? CYCLE - 0.1 : (now / 1000) % CYCLE;
-      const pr = perRow(W);
-      const CW = cellW(W);
-      const font = W < 520 ? "9px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" : MONO_S;
-
-      // diffusion: everything above the confidence threshold in one step
-      const diffDone = t >= START ? N : 0;
-      const diffFlash = 1 - ease(seg(t - START, 0, 0.8));
-      panel(0, "Diffusion LM", diffDone, diffDone ? "1 step" : "0 steps", diffDone ? diffFlash : 0, 0);
-
-      // speculative decoding: K tokens per step
-      const s = Math.max(0, Math.min(STEPS, Math.floor((t - START) / SPEC_STEP) + 1));
-      const specDone = t >= START ? s * K : 0;
-      const specFlash = 1 - ease(seg(t - START - (s - 1) * SPEC_STEP, 0, SPEC_STEP));
-      panel(panelH(W) + 18, `Speculative decoding (k = ${K})`, specDone, `${t >= START ? s : 0} / ${STEPS} steps`, specFlash, specDone - K);
-
-      function panel(y, name, done, count, flash, freshFrom) {
-        label(ctx, name, 2, y + 8, C.fg, SANS_B);
-        label(ctx, count, W - 2, y + 8, done === N ? rgb(COOL) : C.mute, done === N ? SANS_B : SANS_S, "right");
-        label(ctx, PROMPT, 2, y + 30, C.mute, MONO_S);
-        const gy = y + 40;
-        for (let i = 0; i < N; i++) {
-          const x = 2 + (i % pr) * (CW + CG),
-            yy = gy + Math.floor(i / pr) * (CH + CG);
-          if (i < done) {
-            const fresh = i >= freshFrom;
-            ctx.fillStyle = fresh && flash > 0 ? rgb(COOL, 0.18 + 0.5 * flash) : rgb(COOL, 0.14);
-            rrect(ctx, x, yy, CW, CH, 3);
-            ctx.fill();
-            label(ctx, "grape", x + CW / 2, yy + CH / 2 + 1, C.fg, font, "center");
-          } else {
-            ctx.strokeStyle = C.line;
-            ctx.lineWidth = 1;
-            rrect(ctx, x + 0.5, yy + 0.5, CW - 1, CH - 1, 3);
-            ctx.stroke();
-          }
-        }
-      }
+    {
+      height: (W) => (narrow(W) ? textH(W)[0] + STACKED + textH(W)[1] : Math.max(...textH(W))) + CLOCKS_H,
+      play: START + (longest / PASS_SECONDS + 3) * PASS_MS,
+    },
+    (g, { W, H, t }) => {
+      RUNS.forEach(({ words, lines }, r) => {
+        const x = narrow(W) ? 0 : r * (column(W) + GAP),
+          y = narrow(W) ? r * (textH(W)[0] + STACKED) : 0;
+        paragraph(g, lines, x, y, column(W), type(W), (i) => {
+          const at = START + words[i].pass * PASS_MS;
+          return t < at ? {} : { text: words[i].shown, fresh: appear(t, at) - appear(t, at + PASS_MS) };
+        });
+      });
+      clocks(g, H - 2 * CLOCK_ROW, W, RUNS, (Math.max(0, t - START) / PASS_MS) * PASS_SECONDS);
     },
   );
 }
 
-mount(null, { grape });
+const TEXT = Array(120).fill("grape"),
+  K = 5,
+  STEP = 0.5 * BEAT_MS;
+
+const METHODS = [
+  { name: "diffusion", perStep: TEXT.length },
+  { name: `speculative decoding, k = ${K}`, perStep: K },
+];
+
+function grape(canvas) {
+  const GAP = 40,
+    BETWEEN = 18;
+  const narrow = (W) => W < 560,
+    column = (W) => (narrow(W) ? W : (W - GAP) / 2),
+    type = (W) => proseType(W < 640 ? 0 : W);
+  const textW = (W) =>
+    [10, 8, 6, 5].map((n) => width(TEXT.slice(0, n).join(" "), type(W).type) + 1).find((w) => w <= column(W));
+  const panelH = (W) => TITLE + textHeight(TEXT, textW(W), type(W));
+
+  figure(canvas, { height: (W) => (narrow(W) ? 2 * panelH(W) + BETWEEN : panelH(W)), play: BEAT_MS + (TEXT.length / K + 0.6) * STEP }, (g, { W, t }) => {
+    const w = textW(W);
+    METHODS.forEach(({ name, perStep }, m) => {
+      const x = narrow(W) ? 0 : m * (column(W) + GAP),
+        y = narrow(W) ? m * (panelH(W) + BETWEEN) : 0;
+      const steps = clamp(Math.floor((t - BEAT_MS) / STEP) + 1, 0, TEXT.length / perStep);
+      g.title(name, x, y + 9);
+      g.title(steps === 1 ? "1 step" : `${steps} steps`, x + w, y + 9, "right");
+      paragraph(g, TEXT, x, y + TITLE, w, type(W), (i) => {
+        const at = BEAT_MS + Math.floor(i / perStep) * STEP;
+        return t < at ? {} : { text: TEXT[i], fresh: appear(t, at) - appear(t, at + STEP) };
+      });
+    });
+  });
+}
+
+mount({ hero, grape });

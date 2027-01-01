@@ -19,7 +19,7 @@ disableKinds = ["section"]
 [taxonomies]
   tag = "tags"
 
-# Needed for mermaid/katex shortcodes
+# Posts contain raw HTML.
 [markup]
 [markup.goldmark.renderer]
   unsafe = true
@@ -37,12 +37,7 @@ disableKinds = ["section"]
   endLevel = 2
 
 [markup.highlight]
-  style = 'gruvbox-light'
   noClasses = false
 
 [params]
   description = "This is the website of Nathan Barry"
-  BookDateFormat = 'January 2, 2006'
-
-  # What a broken link or image path in a post does to the build: false, 'warning' or 'error'
-  BookPortableLinks = 'warning'

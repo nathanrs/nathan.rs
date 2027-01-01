@@ -1,21 +1,33 @@
-:root {
-    --page-top: 4rem;
+@font-face {
+    font-family: Typewriter;
+    src: url("/katex/fonts/KaTeX_Typewriter-Regular.woff2") format("woff2");
+    font-display: swap;
+}
 
-    @media (max-width: 50rem) {
-        --page-top: 0;
-    }
+/* Typewriter draws straight quotes as curly ones. */
+@font-face {
+    font-family: Typewriter;
+    src: local("Menlo-Regular"), local("Consolas"), local("DejaVu Sans Mono");
+    unicode-range: U+27, U+60;
+    size-adjust: 87.2%;
+}
+
+:root {
+    --body-background: white;
+    --body-font-color: #2c2724;
+    --color-link: #656565;
+    --gray-200: #ece9e4;
+    --gray-500: #b0aba5;
 
     --font-size: 17px;
     --font-size-smaller: 0.875rem;
     --font-size-smallest: 0.75rem;
 
-    --body-font-weight: 400;
-    --body-background: white;
-    --body-font-color: black;
-
-    --border-radius: 0.25rem;
+    --code-indent: clamp(1rem, 4vw, 2rem);
+    --figure-gap: clamp(1.75rem, 4vw, 2.25rem);
 
     @media (max-width: 600px) {
         --font-size: 15px;
+        --code-indent: 0.5rem;
     }
 }

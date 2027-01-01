@@ -3,9 +3,9 @@ title: "Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic"
 date: 2026-11-12T11:06:41-08:00
 tags: ["Systems & Performance"]
 featured: true
-draft: false
 hero: "/js/detllm.js"
-heroHeight: 290
+heroHeight: 278px
+heroPhoneHeight: 580px
 ---
 
 A while back, Thinking Machines published [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), which explained why greedy decoding isn't deterministic in production. In theory, at temperature 0 a model always picks its single most likely next token, so the same prompt gives the same answer every time. In practice, when they sent one prompt 1,000 times, they got 80 different answers.[^tm]
@@ -40,7 +40,7 @@ A floating-point number stores a fixed number of significant digits and a separa
 An LLM's forward pass is mostly sums: every matmul, softmax, and layer norm adds up long lists of numbers, rounding at each step. The order of those additions is up to the kernel. Below, the same eight fp32 values are summed two ways: left to right, and as two halves combined (what a "split-K" matmul kernel does).[^contrived]
 
 <!-- anim: two devices, two reduction orders, fp32 -->
-<figure class="post-anim"><canvas data-anim="float-order" style="height: 420px" role="img" aria-label="The same eight fp32 numbers summed in two orders: left to right, and as two partial sums combined. Each addition rounds, and the two orders produce different final results."></canvas></figure>
+<figure><canvas data-anim="float-order" style="--height: 286px" role="img" aria-label="The same eight fp32 numbers summed in two orders: left to right gives 0.75, and as two halves combined gives 2. The exact sum is 4.75. Each sum updates as a number is added, and is marked once rounding has made it inexact."></canvas><figcaption><i>Fig. 1.</i> Eight fp32 numbers, added in two orders. Solid sums are inexact. The true total is 4.75.</figcaption></figure>
 
 ### Why kernels don't always add in the same order
 
@@ -49,7 +49,7 @@ The natural guess is that GPU threads finish in a random order, so the sum lands
 What they aren't is **batch invariant**. cuBLAS doesn't have one matmul kernel; it has a catalog, and it picks one based on the problem's shape. A small batch can't keep every streaming multiprocessor busy, so the library splits the reduction into chunks and sums them separately. A big batch has enough rows to go around, so each row is reduced in one pass. Your row is the same either way. The order it gets added in is not.
 
 <!-- anim: batch size changes the kernel, which changes your row's reduction order -->
-<figure class="post-anim"><canvas data-anim="batch-variance" style="height: 360px" role="img" aria-label="A request is one row of a batched matmul. As the batch size changes, the library picks a different kernel, which splits the reduction over K differently, and the request's own output changes even though its inputs did not."></canvas></figure>
+<figure><canvas data-anim="batch-variance" style="--height: 430px" role="img" aria-label="A request is one row of a batched matmul. In a batch of 1 the row is split in four and sums to 3.75, in a batch of 4 it is split in two and sums to 2, and in a batch of 8 it is added in one pass and sums to 0.75."></canvas><figcaption><i>Fig. 2.</i> The same row in three batch sizes.</figcaption></figure>
 
 On a serving endpoint, batch size depends on how many other people are sending requests at that moment. So your output depends on traffic you can't see or control. Batch size isn't the only cause, either. Prefill processes your whole prompt in one big matmul while decode handles one token at a time, so the same tokens go through different kernels. And if the KV cache is split into chunks differently, attention gets summed in a different order.[^tm-axes]
 
@@ -64,14 +64,14 @@ Across devices, there's nothing to pin. An A100 and an H100 have different tenso
 Integer addition is associative. It is also commutative. $(a + b) + c = a + (b + c)$ holds for every $a$, $b$, $c$ as long as you do not overflow, and overflow is something you can bound ahead of time. That means every reduction, in any order, on any correct hardware, yields the same bits. Here are the same eight values as before, scaled by 4 so they are integers, going through the same two devices.
 
 <!-- anim: the same two orders on integers -->
-<figure class="post-anim"><canvas data-anim="int-order" style="height: 420px" role="img" aria-label="The same two reduction orders applied to integers. Every partial sum is exact, and both orders produce the same result."></canvas></figure>
+<figure><canvas data-anim="int-order" style="--height: 286px" role="img" aria-label="The same two orders applied to integers. Every partial sum is exact, and both orders give 19."></canvas><figcaption><i>Fig. 3.</i> The same numbers as integers.</figcaption></figure>
 
 With integers, determinism comes from the arithmetic itself. You don't need special kernels or a pinned order, and two vendors only have to agree that integer multiply-add is exact.
 
 But int8 inference already exists (SmoothQuant, LLM.int8, OmniQuant), and it isn't deterministic across hardware. That's because it's **simulated quantization**: matmuls run in int8, but everything between them (softmax, RMSNorm, SwiGLU, rotary embeddings) drops back to float. Every one of those float steps is a place for reduction order to leak back in.
 
 <!-- anim: integer storage is not integer arithmetic -->
-<figure class="post-anim"><canvas data-anim="pipeline" style="height: 248px" role="img" aria-label="Two pipelines. A typical int8 stack keeps the matmuls in integers but dequantizes to floating point for every nonlinear operation, so rounding re-enters at each. DetLLM runs every operation in integers."></canvas></figure>
+<figure><canvas data-anim="pipeline" style="--height: 172px; --phone-height: 380px" role="img" aria-label="Two pipelines. A typical int8 model runs its matmuls in integers but RMSNorm, softmax and SwiGLU in float. DetLLM runs every step in integers."></canvas><figcaption><i>Fig. 4.</i> Integer and float steps in a forward pass.</figcaption></figure>
 
 Integer *storage* is not integer *arithmetic*. One float step anywhere breaks it, so the entire forward pass has to be integers, from input ids to logits.
 
@@ -93,6 +93,9 @@ DetLLM runs Qwen3-0.6B with exact integer arithmetic for every operation between
 
 The demo takes the first 64 tokens of Sonnet 18, greedy-generates 512 more, and chain-hashes the logits at every step. Each configuration targets a different source of nondeterminism: batch 1; batch 8, with seven random prompts sharing the batch; a prefill split in half, with the second half fed one token at a time; and a pure-CPU backend with no cuBLAS, Triton, or CUDA graphs. They run on three machines: an A100 server, an H100 server, and a MacBook.
 
+<figure>
+<figcaption><i>Table 1.</i> Hash of every step’s logits.</figcaption>
+
 | device | configuration | int8 hash | fp16 hash |
 |---|---|---|---|
 | NVIDIA A100 | batch 1 | `64430dd985f8` | `af3ffdc1592d` |
@@ -106,6 +109,8 @@ The demo takes the first 64 tokens of Sonnet 18, greedy-generates 512 more, and 
 | Apple M1 Pro (CPU) | batch 1 | `64430dd985f8` | `54ed3db507f9` |
 | | | **1 unique hash** | **9 unique hashes** |
 
+</figure>
+
 Nine integer runs, one hash. Nine fp16 runs, nine hashes, every pair disagreeing from the first token. Four vendors and three instruction sets produce bit-identical logits, with nothing tuned per platform. The arithmetic has no freedom left to disagree.[^suite]
 
 ### Divergent logits, matching tokens
@@ -113,7 +118,7 @@ Nine integer runs, one hash. Nine fp16 runs, nine hashes, every pair disagreeing
 There's a twist in the fp16 column. The demo also hashes the generated *token ids*, and eight of the nine fp16 runs produce the same 512 tokens despite disagreeing on the logits at every step. Greedy decoding is an argmax, and an argmax ignores any perturbation smaller than the gap between the top two candidates. On this prompt, batch composition shifts the step-0 logits by at most 0.094, while the top-two gap is 2.66, a 28× cushion.
 
 <!-- anim: argmax cushion vs near tie -->
-<figure class="post-anim"><canvas data-anim="margin" style="height: 188px" role="img" aria-label="Logits for the top four candidate tokens under small device-dependent perturbations. With a large gap between the top two, the argmax never changes. At a near tie, the same perturbation flips which token wins."></canvas></figure>
+<figure><canvas data-anim="margin" style="--height: 134px; --phone-height: 292px" role="img" aria-label="The top two tokens at two steps, on the A100 and the M1 Pro. At the first token, there leads thus by 67% to 5% on both. At step 457, introduces leads is by half a percent on the A100 and is picked. On the M1 Pro the two are exactly equal and is gets picked."></canvas><figcaption><i>Fig. 5.</i> The top two tokens at two steps in fp16. The shaded one is picked.</figcaption></figure>
 
 That cushion is unusually generous. Most steps are much closer: 45 of the 512 have a top-two gap under 0.5. At step 457, *" introduces"* leads *" is"* by just 0.03 on the A100. On the M1 Pro the two land in an exact tie, the argmax picks the lower token id, *" is"*, and the text forks:
 
@@ -129,19 +134,29 @@ Every generated token is another chance for a near tie, so the longer the genera
 
 Accuracy holds up. WikiText2 perplexity is 20.72 against 20.95 for fp16, and C4 is 0.4% worse.
 
+<figure>
+<figcaption><i>Table 2.</i> Perplexity. Lower is better.</figcaption>
+
 | | WikiText2 (A100) | WikiText2 (H100) | C4 |
-|---|---|---|---|
+|---|---:|---:|---:|
 | fp16 | 20.9549 | 20.9552 | 31.5696 |
 | int8 (DetLLM) | **20.7170** | **20.7170** | 31.6966 |
 
+</figure>
+
 Speed took more work. The fp16 baseline runs on heavily optimized kernels like cuBLAS and FlashAttention. Integer inference has almost nothing: PyTorch ships an int8 matmul and that's it, so softmax, RMSNorm, SwiGLU, and attention had to be hand-built out of small integer ops. After fusing the integer ops, adding CUDA graphs, and writing a fused Triton attention kernel, decode went from 0.8 tokens per second to 106.
 
-| decode tok/s | fp16 eager[^fp16] | int8 eager | int8 compiled | int8 final |
-|---|---|---|---|---|
+<figure>
+<figcaption><i>Table 3.</i> Decode speed, in tokens per second.</figcaption>
+
+| | fp16 eager[^fp16] | int8 eager | int8 compiled | int8 final |
+|---|---:|---:|---:|---:|
 | A100, batch 1 | 29.3 | 0.8 | 5.6 | **106.3** |
 | A100, batch 8 | 233.8 | 5.5 | 42.9 | **783.3** |
 | H100, batch 1 | 19.5 | 2.8 | 5.8 | **73.8** |
 | H100, batch 8 | 157.9 | 22.3 | 43.4 | **566.7** |
+
+</figure>
 
 ## Limitations and what's next
 
@@ -155,14 +170,14 @@ The guarantee is tied to one prepared artifact, since the float-to-int conversio
 
 Please cite this work as:
 
-```
+```text
 Barry, Nathan. "Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic".
 NeurIPS 2026 Workshop on ML for Systems. https://openreview.net/forum?id=qZ9aVMCui6
 ```
 
 Or use the BibTex citation:
 
-```
+```bibtex
 @inproceedings{barry2026detllm,
   title     = "Eliminating Nondeterminism in LLM Inference via Integer-Only Arithmetic",
   author    = "Barry, Nathan",
