@@ -1,6 +1,6 @@
 // weight-space-lp.json is recorded: GSM8K training problem 793 (middles skipped), repeated text in eight
 // base model answers (16-token windows), and problem 4027 at three steering strengths.
-// The timeline uses the pass times in Astra's released logs. The residual stream, matrix and two-variable LP are made up.
+// The timeline uses the pass times in Astra's released logs, with the 4.7-hour outage after hour 15.3 cut out. The residual stream, matrix and two-variable LP are made up.
 
 import { appear, BEAT_MS, CELL, clamp, ease, figure, hash, KEY, lerp, loadJSON, mount, num, seg, snap, TITLE, width, wrap, written } from "./textbook.js";
 
@@ -300,12 +300,11 @@ function flipFigure(canvas) {
   }
 }
 
-const PASS_H = [0.13, 0.22, 0.26, 0.41, 2.13, 2.4, 2.64, 2.83, 3.0, 3.35, 3.78, 4.18, 4.8, 4.83, 5.28, 5.56, 5.59, 5.64, 6.08, 6.74, 7.39, 7.61, 7.88, 8.04, 8.08, 8.1, 8.41, 8.54, 8.67, 8.97, 9.52, 9.54, 9.84, 10.35, 10.69, 10.99, 11.22, 11.48, 11.89, 12.18, 12.5, 12.8, 13.07, 13.42, 13.88, 14.28, 14.58, 14.97, 15.26, 20.28];
+const PASS_H = [0.13, 0.22, 0.26, 0.41, 2.13, 2.4, 2.64, 2.83, 3.0, 3.35, 3.78, 4.18, 4.8, 4.83, 5.28, 5.56, 5.59, 5.64, 6.08, 6.74, 7.39, 7.61, 7.88, 8.04, 8.08, 8.1, 8.41, 8.54, 8.67, 8.97, 9.52, 9.54, 9.84, 10.35, 10.69, 10.99, 11.22, 11.48, 11.89, 12.18, 12.5, 12.8, 13.07, 13.42, 13.88, 14.28, 14.58, 14.97, 15.26, 15.58];
 const FOUND_U = 0.26,
   PICKED = 2.33,
   FROZEN = 10.03,
-  OUTAGE = [15.3, 20.0],
-  END = 20.35;
+  END = 15.65;
 const STAGE = 26,
   NAMES = 84;
 
@@ -343,15 +342,11 @@ function timelineFigure(canvas) {
     ["find *u*", "pick layers", "find *v*", "confirm", "passes"].forEach((name, row) => mixed(g, name, 0, middle(row)));
     g.line([[snap(at(FROZEN)), 0], [snap(at(FROZEN)), BOTTOM]], { dashed: true });
     g.note("edit frozen", at(FROZEN) + 8, STAGE / 2 - 2);
-    [[0, 0, FOUND_U], [1, FOUND_U, PICKED], [2, PICKED, FROZEN], [3, FROZEN, OUTAGE[0]], [3, OUTAGE[1], END]].forEach(([row, ...span]) => stage(g, at, middle(row), span, now));
+    [[0, 0, FOUND_U], [1, FOUND_U, PICKED], [2, PICKED, FROZEN], [3, FROZEN, END]].forEach(([row, ...span]) => stage(g, at, middle(row), span, now));
     g.data("15 min", at(FOUND_U) + 8, middle(0));
     g.data("2 h", at(PICKED) + 8, middle(1));
     g.data("8 h", at(FROZEN) + 8, middle(2));
-    g.data("10 h", at(FROZEN) - 8, middle(3), "right");
-    const gapY = snap(middle(3));
-    g.line([[at(OUTAGE[0]), gapY], [at(OUTAGE[1]), gapY]], { dashed: true });
-    g.note("outage", (at(OUTAGE[0]) + at(OUTAGE[1])) / 2, gapY - 11, "center");
-
+    g.data("6 h", at(FROZEN) - 8, middle(3), "right");
     const passY = middle(4);
     for (const h of PASS_H) if (h <= now) g.line([[snap(at(h)), passY - 6], [snap(at(h)), passY + 6]]);
   });

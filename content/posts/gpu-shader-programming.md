@@ -9,7 +9,7 @@ heroPhoneHeight: 351px
 
 A few weeks back, I implemented GPT-2 using WebGL and shaders ([Github Repo](https://github.com/nathanrs/gpt2-webgl/tree/main)) which made the front page of [Hacker News](https://news.ycombinator.com/item?id=43870998). Here is a short write-up over what I learned about old-school general-purpose GPU programming over the course of this project! Above is one attention head as three shader passes: each one reads textures and draws its result into a new one. You can run the full demo locally via the github repo above.
 
-> *This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=44109257).*
+*This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=44109257).*
     
     
 
@@ -65,6 +65,9 @@ A **Framebuffer Object (FBO)** is a container that lets us redirect rendering ou
 3. **High‐throughput data bus**:
    All of this happens entirely in the GPU’s local memory. Binding textures and framebuffers is just pointer swapping on the GPU. Once set up, your fragment shader passes stream through millions of cores in parallel, reading, computing, and writing without ever touching system memory.
 
+<!-- anim: two textures with a shader on each of two arrows between them. Each pass shades the texture being read, then writes its result over the other one. -->
+<figure><canvas data-anim="ping-pong" style="--height: 170px; --phone-height: 140px" role="img" aria-label="Two textures, A and B. A matmul pass reads A and draws into B. A GELU pass reads B and draws into A. The passes alternate, and each result replaces the last one in that texture."></canvas><figcaption><i>Fig. 1.</i> Ping-pong rendering. Each pass reads the gray texture and draws over the other.</figcaption></figure>
+
 Together, textures and FBOs form the **data bus** of our shader‐based compute engine: textures hold the raw bits of your neural network (weights, intermediate activations, and outputs), and framebuffers let you chain shader passes seamlessly, keeping everything on the high-speed GPU pipeline until you explicitly pull the final logits back to the CPU.
 
 ### Fragment Shaders as Compute Kernels
@@ -103,6 +106,9 @@ Here we have:
 - **Per-pixel work item**: Each fragment corresponds to one matrix element (i, j). The GPU runs this for every (i, j) in parallel across its shader cores.
 - **Exact indexing**: texelFetch reads a single float by its integer coordinate.
 - **Write-back**: Assigning to outColor.r writes that computed value directly into the bound FBO’s texture at (i, j).
+
+<!-- anim: one output pixel's row of A and column of B are gray. Their products are added one at a time into a sum, which is written to the pixel. Then every other pixel fills in at once. -->
+<figure><canvas data-anim="pixel" style="--height: 190px" role="img" aria-label="The fragment shader for one pixel of a 4 by 4 output. It reads one row of texture A and one column of texture B, multiplies them pairwise, adds the three products to get 1, and writes it. Every other pixel is computed at the same time."></canvas><figcaption><i>Fig. 2.</i> The work of one pixel. The other fifteen run at the same time.</figcaption></figure>
 
 Here is another fragment shader but for the GELU activation function:
 

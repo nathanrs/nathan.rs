@@ -2,11 +2,14 @@
 title: "Curserve: Minimizing Agentic Coding End-to-End Latency"
 date: 2025-11-09T10:17:51-06:00
 tags: ["Systems & Performance"]
+hero: "/js/curserve.js"
+heroHeight: 276px
+heroPhoneHeight: 276px
 ---
 
 For [Cal Hacks 2025](https://calhacks.io), a few friends and I built [Curserve](https://devpost.com/software/curserve), a fast and scalable server-side engine for agentic coding, which ended up placing for one of the sponsor prizes. We didn't go to Cal Hacks to try and win, but instead to have a good excuse to work on a potential research idea.
 
-This post documents our original hackathon project, our exploration into actual research, and our investigations about the potential real-world benefits of such a system.
+This post documents our original hackathon project, our exploration into actual research, and our investigations about the potential real-world benefits of such a system. Above are the same tool calls with the code on the laptop and with the code on the server, at the speed of SWE-grep-mini. It assumes 100 tokens per call, a 15 ms search and an 80 ms round trip.
 
 
 
@@ -15,37 +18,12 @@ The original idea came from when we came across Cognition's new [agentic search 
 
 In traditional interactive coding agents like Cursor and Claude Code, generally, the code lives on the client. Thus, every time an agent generates a tool call, it must send that request to the client for it to execute it remotely, and then send all the data back before the server can continue generation for this request.
 
-```
-Traditional Architecture:
-┌─────────┐                    ┌─────────┐
-│ Client  │ ◄─────────────────►│  Server │
-│(Laptop) │    Network Calls   │  (LLM)  │
-└─────────┘                    └─────────┘
-     │
-     ▼
-  Codebase
-(Local Files)
-```
-
 As specialized models continue to have higher TPS, our hypothesis was that eventually things such as network latency, subprocess overhead, etc, will stop being negligible to throughput and end-to-end latency.
 
 Thus, we decided to make a new serving architecture where the code was co-located on the server where generation was happening to eliminate this network overhead.
 
-```
-Our Architecture:    ┌───────────────────────────────────┐
-                     │              Server               │
-                     │  ┌─────────┐    ┌──────────────┐  │
-                     │  │  vLLM   │───►│  Mem Search  │  │
-                     │  │ (Qwen)  │    │    Daemon    │  │
-┌─────────┐          │  └─────────┘    └──────────────┘  │
-│ Client  │ ───────► │                        │          │
-└─────────┘   SSH    │                        ▼          │
-                     │                   ┌──────────┐    │
-                     │                   │ Codebases│    │
-                     │                   │(Memory)  │    │
-                     │                   └──────────┘    │
-                     └───────────────────────────────────┘
-```
+<!-- anim: a dot carries each tool call from the LLM to the codebase and back. In the traditional row it crosses the network every time. In ours it stays inside the server. -->
+<figure><canvas data-anim="architecture" style="--height: 198px" role="img" aria-label="Two architectures. In the traditional one the LLM is on the server and the codebase on the laptop, so every tool call and result crosses the network. In ours the laptop connects by SSH, and the LLM, search daemon and codebase are all on the server."></canvas><figcaption><i>Fig. 1.</i> Where each tool call goes. Ours never leaves the server.</figcaption></figure>
 
 We also built a background daemon with tools like `ripgrep` built in and performed on in-memory mapped files to avoid spawning a new process each time an agent wanted to call a tool, eliminating subprocess overhead.
 

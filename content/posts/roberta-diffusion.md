@@ -13,7 +13,7 @@ A while back, Google DeepMind unveiled [Gemini Diffusion](https://deepmind.googl
 I read the paper [Large Language Diffusion Models](https://arxiv.org/abs/2502.09992) and was surprised to find that discrete language diffusion is just a generalization of masked language modeling (MLM), something we’ve been doing since [2018](https://arxiv.org/abs/1810.04805).
 The first thought I had was, "can we finetune a BERT-like model to do text generation?"[^1] I decided to try a quick proof of concept out of curiosity.[^2]
 
-> *This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=45644328). Andrej Karpathy wrote his thoughts about the post, which you can read [here](https://x.com/karpathy/status/1980347971935068380?s=20).*
+*This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=45644328). Andrej Karpathy wrote his thoughts about the post, which you can read [here](https://x.com/karpathy/status/1980347971935068380?s=20).*
 
 
 
@@ -55,6 +55,9 @@ The simplest way to do this is a **masking‐based noise process**:
    - By chaining together predictions from high‐mask‐rate back down to zero, you can recover (or generate) a full sequence.
 
 In this discrete text diffusion framework, the model learns a likelihood bound on the data distribution by optimizing a sum of denoising losses over all timesteps, rather than a single MLM objective at a fixed mask probability. 
+
+<!-- anim: one sentence at every masking rate, filled in from 0% to 100%. A dot marks each rate a model is trained on. BERT has one, diffusion has all ten. -->
+<figure><canvas data-anim="mask-rates" style="--height: 272px" role="img" aria-label="One sentence with 0, 10, 20 and up to 100 percent of its words masked. BERT is trained at a single masking rate, 15 percent. The diffusion model is trained at ten rates, from 10 to 100 percent."></canvas><figcaption><i>Fig. 1.</i> The dots are the masking rates each model is trained on. BERT’s is 15%.</figcaption></figure>
 
 As we can see, BERT's masked language modeling objective is the **same training objective as text diffusion, but just for a subset of masking rates**.
 By introducing variable masking rates (from 0 to 1) and a scheduled sequence of denoising steps (inspired by diffusion theory), we can transform BERT’s masked language modeling objective into a full generative procedure.
@@ -125,15 +128,10 @@ def diffusion_collator(examples):
     return batch
 ```
 
-For inference, we start with an input that is a tensor of size 256 (since we are generating blocks of 256 tokens). The first 16 positions are the token ids that correspond to the prompt, and the last 240 are just `<MASK>` tokens. We iterate through the denoising schedule, and at each step, we generate a prediction and then remask the sequence again.[^3] The process looks like this:
+For inference, we start with an input that is a tensor of size 256 (since we are generating blocks of 256 tokens). The first 16 positions are the token ids that correspond to the prompt, and the last 240 are just `<MASK>` tokens. We iterate through the denoising schedule, and at each step, we generate a prediction and then remask the sequence again.[^3] The process looks like this, with a few words and steps:
 
-```
-Step 0: [PREFIX] <mask> <mask> <mask> <mask> <mask> ...     (100% masked)
-Step 1: [PREFIX] will <mask> over <mask> control ...        (90% masked)
-Step 2: [PREFIX] will begin <mask> greater control ...      (80% masked)
-...
-Step 10: [PREFIX] will begin to assert greater control ...  (0% masked)
-```
+<!-- anim: a masked line, the model's guess for every mask, then the guess with fewer words masked, four times down to the finished line -->
+<figure><canvas data-anim="denoise" style="--height: 194px; --phone-height: 302px" role="img" aria-label="Four denoising steps on six words. At each step the model predicts every masked word, then a smaller share of the words is masked again. The last prediction reads: will begin to assert greater control."></canvas><figcaption><i>Fig. 2.</i> Each step predicts every masked word, then masks fewer of them again.</figcaption></figure>
 
 Simplified code for generation looks like:[^4]
 
@@ -165,7 +163,7 @@ for step, mask_prob in enumerate(mask_probs):
 Below is a comparison between our diffusion model, after training on an H200 for 30 minutes, and GPT-2:
 
 <!-- anim: both outputs written at 1.5 times their real speeds, over a bar of each one’s running time -->
-<figure><canvas data-anim="roberta-vs-gpt" style="--height: 610px; --phone-height: 736px" role="img" aria-label="RoBERTa diffusion and GPT-2 continuing the same prompt, played at 1.5 times real speed. RoBERTa fills in masked tokens over 10 steps in about 13 seconds; GPT-2 writes left to right and finishes in about 9 seconds."></canvas><figcaption><i>Fig. 1.</i> Both models continuing the same prompt, at 1.5× speed. Words decoded in the latest step are gray.</figcaption></figure>
+<figure><canvas data-anim="roberta-vs-gpt" style="--height: 610px; --phone-height: 736px" role="img" aria-label="RoBERTa diffusion and GPT-2 continuing the same prompt, played at 1.5 times real speed. RoBERTa fills in masked tokens over 10 steps in about 13 seconds; GPT-2 writes left to right and finishes in about 9 seconds."></canvas><figcaption><i>Fig. 3.</i> Both models continuing the same prompt, at 1.5× speed. Words decoded in the latest step are gray.</figcaption></figure>
 
 GPT-2's output is more coherent and slightly faster (~9 seconds vs ~13),[^5] but RoBERTa's is surprisingly good for such a simple implementation. Most of its quirks just come from the formatting of WikiText, which puts spaces around punctuation (` " `) and turns hyphens into `@-@`.
 

@@ -124,6 +124,144 @@ function suffixFigure(canvas) {
   });
 }
 
+const SORTED = [...TEXT].map((_, i) => i).sort((a, b) => (TEXT.slice(a) < TEXT.slice(b) ? -1 : 1));
+
+function searchFigure(canvas) {
+  const QUERY = "CCB",
+    ROW = 22,
+    ARRAY_W = 26,
+    FIRST = 0.6 * BEAT_MS,
+    EACH = 1.8 * BEAT_MS,
+    NARROW_AT = 1.1 * BEAT_MS;
+  const probes = [];
+  let left = 0,
+    right = SORTED.length - 1;
+  while (left <= right) {
+    const mid = (left + right) >> 1,
+      suffix = TEXT.slice(SORTED[mid]);
+    const found = suffix.startsWith(QUERY);
+    probes.push({ left, right, mid, sign: found ? "=" : QUERY < suffix ? "<" : ">", against: found ? QUERY : suffix });
+    if (found) break;
+    if (QUERY < suffix) right = mid - 1;
+    else left = mid + 1;
+  }
+
+  figure(canvas, { height: () => TITLE + SORTED.length * ROW + 2, play: FIRST + probes.length * EACH - 0.5 * BEAT_MS }, (g, { W, t }) => {
+    const narrow = W < 500,
+      pitch = narrow ? 13 : 18,
+      queryW = QUERY.length * pitch + 6,
+      reach = narrow ? 52 : 96,
+      aside = narrow ? 8 : 26,
+      compareW = width("CCB > CCB", "code");
+    const queryX = (W - (queryW + reach + ARRAY_W + 10 + TEXT.length * pitch + aside + compareW)) / 2,
+      arrayX = queryX + queryW + reach,
+      suffixX = arrayX + ARRAY_W + 10,
+      compareX = suffixX + TEXT.length * pitch + aside,
+      queryMid = TITLE + (SORTED.length * ROW) / 2;
+    const mid = (rank) => TITLE + (rank + 0.5) * ROW;
+    const p = clamp(Math.floor((t - FIRST) / EACH), -1, probes.length - 1),
+      since = t - FIRST - p * EACH;
+    const next = probes[p + 1];
+
+    g.note("query", queryX, 9);
+    g.note("suffix array", arrayX + ARRAY_W, 9, "right");
+    g.note("suffixes", suffixX + 2, 9);
+    g.note("compare", compareX, 9);
+    SORTED.forEach((index, rank) => {
+      const inside = (probe) => (probe && rank >= probe.left && rank <= probe.right ? 1 : 0);
+      const before = inside(probes[Math.max(0, p)]),
+        after = next ? inside(next) : rank === probes.at(-1).mid ? 1 : 0;
+      const shade = p < 0 ? 1 : lerp(before, after, appear(since, NARROW_AT));
+      g.faded(shade, () => g.shaded(arrayX + ARRAY_W, mid(rank) - ROW / 2, 10 + TEXT.length * pitch, ROW));
+      g.box(arrayX, mid(rank) - ROW / 2, ARRAY_W, ROW, { text: index, tone: "focus", shade });
+      [...TEXT.slice(index)].forEach((letter, j) => g.code(letter, suffixX + (j + 0.5) * pitch, mid(rank), "center"));
+    });
+    g.strip(queryX, queryMid - CELL / 2, CELL, [...QUERY].map((text) => ({ w: queryW / QUERY.length, text, type: "code" })));
+    probes.forEach((probe, i) => {
+      if (i > p) return;
+      if (i === p) g.faded(appear(since, 0), () => g.vector([queryX + queryW + 4, queryMid], [arrayX - 4, mid(probe.mid)], { heavy: true }));
+      g.faded(appear(t, FIRST + i * EACH + 0.5 * BEAT_MS), () => g.code(`${QUERY} ${probe.sign} ${probe.against}`, compareX, mid(probe.mid)));
+    });
+  });
+}
+
+function backoffFigure(canvas) {
+  const PROMPT = "BABBC",
+    ROW = 22,
+    APART = 44,
+    LETTER = 10,
+    FIRST = 0.5 * BEAT_MS,
+    FOUND = 0.5 * BEAT_MS,
+    COPIED = 1.1 * BEAT_MS;
+  const attempts = [];
+  let context = PROMPT,
+    clock = FIRST;
+  while (context.length < TEXT.length) {
+    for (let from = 0; ; from++) {
+      const query = context.slice(from),
+        places = [...TEXT].map((_, i) => i).filter((i) => TEXT.startsWith(query, i));
+      const letter = TEXT[places[0] + query.length];
+      attempts.push({ from, query, matches: places.length, place: places[0], letter, start: clock });
+      clock += places.length ? 2 * BEAT_MS : 1.2 * BEAT_MS;
+      if (!places.length) continue;
+      context += letter;
+      break;
+    }
+  }
+  const STRIPS = TITLE + 2 * CELL + APART + 2,
+    TABLE = TITLE + attempts.length * ROW;
+  const narrow = (W) => W < 480;
+
+  figure(canvas, { height: (W) => (narrow(W) ? STRIPS + 22 + TABLE : TABLE), play: clock - 0.6 * BEAT_MS }, (g, { W, t }) => {
+    const queryW = TEXT.length * LETTER,
+      tableW = queryW + 150,
+      between = narrow(W) ? 0 : 50;
+    const cell = narrow(W) ? 32 : 28,
+      stripW = TEXT.length * cell;
+    const x = narrow(W) ? (W - stripW) / 2 : (W - stripW - between - tableW) / 2,
+      tableX = narrow(W) ? (W - tableW) / 2 : x + stripW + between,
+      top = narrow(W) ? 0 : (TABLE - STRIPS) / 2,
+      tableY = narrow(W) ? STRIPS + 22 : 0,
+      contextY = top + TITLE + CELL + APART;
+    const a = attempts.findLastIndex(({ start }) => t >= start),
+      now = attempts[a];
+    const found = now?.matches ? appear(t, now.start + FOUND) : 0;
+    const end = now ? now.from + now.query.length : 0;
+
+    g.title("dataset", x, top + 9);
+    g.strip(x, top + TITLE, CELL, [...TEXT].map((text, i) => ({ w: cell, text, type: "code", tone: "focus", shade: now && i >= now.place && i < now.place + now.query.length ? found : 0 })));
+    g.title("context", x, contextY - 13);
+    const written = PROMPT + attempts.map(({ letter }) => letter ?? "").join("");
+    const copies = attempts.filter(({ letter }) => letter);
+    g.strip(x, contextY, CELL, [...written].map((text, i) => {
+      const copy = copies[i - PROMPT.length];
+      const shown = copy ? appear(t, copy.start + COPIED) : 1;
+      return { w: cell, text: shown ? text : "", alpha: shown, type: "code", tone: "focus", shade: now && i >= now.from && i < end ? 1 : 0 };
+    }));
+    if (now?.letter) {
+      const nextX = x + (now.place + now.query.length + 0.5) * cell;
+      g.faded(appear(t, now.start + COPIED - 0.2 * BEAT_MS), () => g.vector([nextX, top + TITLE + CELL + 3], [x + (end + 0.5) * cell, contextY - 3], { heavy: true }));
+    }
+
+    const matchX = tableX + queryW + 36,
+      nextLetterX = tableX + tableW - 26;
+    g.note("query", tableX, tableY + 9);
+    g.note("matches", matchX, tableY + 9, "center");
+    g.note("next", nextLetterX, tableY + 9, "center");
+    attempts.forEach(({ from, query, matches, letter, start }, i) => {
+      const mid = tableY + TITLE + (i + 0.5) * ROW;
+      const put = (at, blankX, w, draw) => {
+        const shown = appear(t, at);
+        g.faded(1 - shown, () => g.blank(blankX, mid, w));
+        g.faded(shown, draw);
+      };
+      put(start, tableX, 6 * LETTER, () => [...query].forEach((char, j) => g.code(char, tableX + (from + j + 0.5) * LETTER, mid, "center")));
+      put(start + FOUND, matchX - 7, 14, () => g.data(matches, matchX, mid, "center"));
+      put(letter ? start + COPIED : start + FOUND, nextLetterX - 7, 14, () => g.code(letter ?? "–", nextLetterX, mid, "center"));
+    });
+  });
+}
+
 function interpFigure(canvas) {
   const TOP = 46,
     PITCH = 34,
@@ -184,4 +322,4 @@ function interpFigure(canvas) {
   });
 }
 
-mount({ hero: race, race, suffix: suffixFigure, interp: interpFigure });
+mount({ hero: race, suffix: suffixFigure, search: searchFigure, backoff: backoffFigure, interp: interpFigure });

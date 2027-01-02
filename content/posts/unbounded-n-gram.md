@@ -96,6 +96,9 @@ print(suffix_array)  # [0, 1, 2, 6, 3, 7, 5, 4]
 
 Suffix arrays are useful for efficiently counting how many times a string appears in a dataset. If we wanted to see whether the string `CCB` appears in our toy dataset, we can do this in `O(log(n))` time by performing binary search on the suffix array. This comes from the wonderful property of being lexigraphically sorted.
 
+<!-- anim: a binary search. An arrow runs from the query to the middle of the gray range, the two are compared, and the half that can't hold the query loses its gray. -->
+<figure><canvas data-anim="search" style="--height: 206px" role="img" aria-label="Binary search for CCB in the suffix array. CCB comes after BC, after C and after CBC, and each comparison drops the suffixes above. The fourth probe, the suffix CCBC at index 4, starts with CCB."></canvas><figcaption><i>Fig. 2.</i> Searching for <code>CCB</code>. The suffixes that could still match are gray.</figcaption></figure>
+
 ```python
 def search(text: str, suffix_array: list[int], query: str) -> bool:
     left, right = 0, len(suffix_array) - 1
@@ -153,6 +156,9 @@ What this does is look for the **maximum n-gram for which we have matches**.
 
 For `BABBC`, it searches for a 6-gram. Since it doesn't appear in the dataset, it then looks to see if `ABBC` appears. Since this does appear, it finds all the times it occurs (appears only once), and results in `C` being the next character (for the 5-gram, `ABBCC`).
 
+<!-- anim: the dataset above the context. The whole context finds nothing, so its first letter is dropped. The match is shaded in both strips and the letter after it is copied down. Three letters are generated this way. -->
+<figure><canvas data-anim="backoff" style="--height: 160px; --phone-height: 308px" role="img" aria-label="Generating from BABBC by backing off. BABBC has no matches, ABBC has one and is followed by C. BABBCC has none, ABBCC has one and is followed by B. BABBCCB has none, ABBCCB has one and is followed by C."></canvas><figcaption><i>Fig. 3.</i> Three letters generated from <code>BABBC</code>.</figcaption></figure>
+
 
 
 ## Novel Language Generation
@@ -188,7 +194,7 @@ In my algorithm, we select $k$ n-grams to interpolate. To select which ones:
 3. **Repeat $k$ times** and **mix these $k$ probability distributions** (with exponential weight decay or something similar).
 
 <!-- anim: three rows, one per level. Each shortens the context until the match count rises, reads the next-letter counts, and adds them to the weighted sum. -->
-<figure><canvas data-anim="interp" style="--height: 214px" role="img" aria-label="The context ly trample on their so is shortened one character at a time. The full context appears once and predicts v. Backing off to n-their-so gives 2 matches, and to space-their-so gives 9. The three levels are weighted by 1, 0.1 and 0.01 and added: v 87.6 percent, u 10.1 percent, and l, n, c 0.8 percent each."></canvas><figcaption><i>Fig. 2.</i> Backing off and mixing three levels. The context is shortened until the number of matches goes up.</figcaption></figure>
+<figure><canvas data-anim="interp" style="--height: 214px" role="img" aria-label="The context ly trample on their so is shortened one character at a time. The full context appears once and predicts v. Backing off to n-their-so gives 2 matches, and to space-their-so gives 9. The three levels are weighted by 1, 0.1 and 0.01 and added: v 87.6 percent, u 10.1 percent, and l, n, c 0.8 percent each."></canvas><figcaption><i>Fig. 4.</i> Backing off and mixing three levels. The context is shortened until the number of matches goes up.</figcaption></figure>
 
 This gives us a distribution that's heavily weighted toward the longest context (biasing towards larger $n$) but allows for diversity from shorter contexts (to prevent verbatim copying).
 
@@ -277,11 +283,8 @@ For `numMatches`, the first level's median is $m=1$ (what we expected) and the s
 
 ## Comparison to NanoGPT
 
-Below is the same animation as above, comparing the generation quality and speed of both models. The first thing that sticks out is the difference in generation speed. We can see that my infini-gram implementation takes `0.08` seconds for generation ($k=2$, running on my M1 CPU), **250x** faster than the 10M parameter nanoGPT implementation (trained for 2500 steps on my M1 GPU).
+The animation at the top compares the generation quality and speed of both models. The first thing that sticks out is the difference in generation speed. We can see that my infini-gram implementation takes `0.08` seconds for generation ($k=2$, running on my M1 CPU), **250x** faster than the 10M parameter nanoGPT implementation (trained for 2500 steps on my M1 GPU).
 
-<!-- anim: both outputs written at 2.5 times their real speeds, with line numbers in gray, over a bar of each one’s running time -->
-<figure><canvas data-anim="race" style="--height: 396px; --phone-height: 442px" role="img" aria-label="Infini-gram and nanoGPT each generating 1,000 characters of Shakespeare, played at 2.5 times real speed. Infini-gram finishes in 0.08 seconds; nanoGPT takes 19.76 seconds."></canvas><figcaption><i>Fig. 3.</i> Both models writing 1,000 characters, at 2.5× speed.</figcaption></figure>
-    
 An important thing to note is that suffix arrays do not require GPUs at all and require minimal CPUs and RAM.[^4] The suffix array can stay entirely on disk when performing the binary search, only pulling in one page at each step in a sequential manner (thus, it doesn't benefit from more RAM or CPU cores).
 
 From the eyeball test, NanoGPT looks like it produces more coherent Shakespeare, but I am happy that our nonparametric model was able to produce something so decent!

@@ -2,6 +2,7 @@
 title: "KV Caching for dLLMs is Noise Process Agnostic"
 date: 2026-06-26T18:31:55-07:00
 tags: ["Systems & Performance"]
+featured: true
 hero: "/js/diffusion-noise.js"
 heroHeight: 191px
 heroPhoneHeight: 330px
@@ -34,22 +35,20 @@ First, what *is* diffusion? At its core, it's a pair of processes. A **forward p
 
 The canonical example is with images: take a photo, add a bit of Gaussian noise over and over until it's static noise, and train a network to walk it back. To generate, you start from fresh static and run the reverse process.
 
-<figure>
-  <img src="/images/cat-diffusion-process.webp" alt="Forward diffusion on an image: a photo is destroyed into noise a little at a time. Generation runs this in reverse." />
-  <figcaption>Image from <a href="https://cvpr2022-tutorial-diffusion-models.github.io/">CVPR 2022 Tutorial on Diffusion Models</a>.</figcaption>
-</figure>
+<!-- anim: a cat drawn in dots. Each panel to its right is the last one with more noise, ending in static. Then all but the static is wiped, and the panels are filled back in from right to left. -->
+<figure><canvas data-anim="image" style="--height: 152px" role="img" aria-label="A picture of a cat loses its detail to noise one panel at a time until only static is left. The reverse process then starts from the static and recovers the cat one panel at a time."></canvas><figcaption><i>Fig. 3.</i> Diffusion on an image.</figcaption></figure>
 
 There are many ways to "destroy information." For text, the two noise processes that matter here are **masking** and **uniform**.[^noise-types]
 
 **Masked diffusion** replaces tokens with a special `[MASK]` token. Generation looks like filling in blanks. This is BERT-style masking turned into a generative process, and it's what powers most of the diffusion models you've heard of, like [LLaDA](https://arxiv.org/abs/2502.09992), Dream, Inception's Mercury, and [Gemini Diffusion](https://deepmind.google/models/gemini-diffusion/).
 
 <!-- anim: masked generation, with a count of changes under each word -->
-<figure><canvas data-anim="masked" style="--height: 50px" role="img" aria-label="Masked diffusion: every position starts as a mask, turns into a word once and stays fixed. Every count ends at 1."></canvas><figcaption><i>Fig. 3.</i> Masked diffusion. The numbers count how often each word has changed.</figcaption></figure>
+<figure><canvas data-anim="masked" style="--height: 50px" role="img" aria-label="Masked diffusion: every position starts as a mask, turns into a word once and stays fixed. Every count ends at 1."></canvas><figcaption><i>Fig. 4.</i> Masked diffusion. The numbers count how often each word has changed.</figcaption></figure>
 
 **Uniform diffusion** replaces tokens with a *random vocabulary token* instead. Generation looks like going from nonsense to coherent text.
 
 <!-- anim: uniform generation, with a count of changes under each word -->
-<figure><canvas data-anim="uniform" style="--height: 50px" role="img" aria-label="Uniform diffusion: every position always shows an ordinary word, and any of them can change at any step. The counts end between 1 and 3."></canvas><figcaption><i>Fig. 4.</i> Uniform diffusion. A word can change any number of times.</figcaption></figure>
+<figure><canvas data-anim="uniform" style="--height: 50px" role="img" aria-label="Uniform diffusion: every position always shows an ordinary word, and any of them can change at any step. The counts end between 1 and 3."></canvas><figcaption><i>Fig. 5.</i> Uniform diffusion. A word can change any number of times.</figcaption></figure>
 
 These two ways of adding noise lead to very different behavior and properties during generation.
 
@@ -68,12 +67,12 @@ The space of decoding strategies is much larger for diffusion than for AR. AR ha
 In both noise processes, that decision is usually confidence-based:[^conf] each step updates the positions the model is most sure about. And the positions it's most sure about tend to sit right next to context that's already resolved. Since the prompt anchors the left, confidence-based decoding ends up filling in roughly left to right on its own, without anyone enforcing an order.
 
 <!-- anim: bars of confidence over 20 positions. Each round decodes the positions above a dashed threshold, which are mostly next to what is already decoded. -->
-<figure><canvas data-anim="confidence-ltr" style="--height: 110px" role="img" aria-label="Confidence at each of 20 positions, highest next to the decoded words on the left. Each round decodes the positions above the threshold, so decoding moves roughly left to right."></canvas><figcaption><i>Fig. 5.</i> The bars are the model’s confidence at each position. It decodes the ones over the threshold.</figcaption></figure>
+<figure><canvas data-anim="confidence-ltr" style="--height: 110px" role="img" aria-label="Confidence at each of 20 positions, highest next to the decoded words on the left. Each round decodes the positions above the threshold, so decoding moves roughly left to right."></canvas><figcaption><i>Fig. 6.</i> The bars are the model’s confidence at each position. It decodes the ones over the threshold.</figcaption></figure>
 
 **Block-wise** generation just draws a clean boundary around this: treat one contiguous block as the region you're actively working on, and treat everything outside it as not currently changing. That's the setup [Fast-dLLM](https://arxiv.org/abs/2505.22618) uses for masked diffusion: cache the prompt and the decoded tokens, and recompute only the active block. It reaches speedups of up to around 27×.[^fastdllm-27x]
 
 <!-- anim: block-wise decoding. The active block is gray and fills with dots, then the next block becomes active. -->
-<figure><canvas data-anim="blockwise" style="--height: 86px" role="img" aria-label="Block-wise decoding of a prompt and three blocks. Only the active block is recomputed each step; the prompt, finished blocks and future blocks are cached."></canvas><figcaption><i>Fig. 6.</i> Block-wise decoding. A dot is a decoded token.</figcaption></figure>
+<figure><canvas data-anim="blockwise" style="--height: 86px" role="img" aria-label="Block-wise decoding of a prompt and three blocks. Only the active block is recomputed each step; the prompt, finished blocks and future blocks are cached."></canvas><figcaption><i>Fig. 7.</i> Block-wise decoding. A dot is a decoded token.</figcaption></figure>
 
 This left-to-right preference is noise process agnostic: any confidence-based decoding algorithm tends to produce it, no matter how tokens are corrupted.
 
@@ -82,7 +81,7 @@ This left-to-right preference is noise process agnostic: any confidence-based de
 When a token changes, the disturbance to the cache is concentrated on that token and its immediate neighbors, and it falls off quickly with distance in both directions.[^drift] Under block-wise generation, where the changing tokens are penned into one block, almost all the drift piles up inside the current block.
 
 <!-- anim: one token changes, and bars show the drift at every position, falling off quickly on both sides -->
-<figure><canvas data-anim="drift-local" style="--height: 91px" role="img" aria-label="When one token changes, its own keys and values move the most, its neighbors' move less, and positions a few steps away barely move."></canvas><figcaption><i>Fig. 7.</i> How far each position’s keys and values move when the gray token changes.</figcaption></figure>
+<figure><canvas data-anim="drift-local" style="--height: 91px" role="img" aria-label="When one token changes, its own keys and values move the most, its neighbors' move less, and positions a few steps away barely move."></canvas><figcaption><i>Fig. 8.</i> How far each position’s keys and values move when the gray token changes.</figcaption></figure>
 
 These two properties are what dLLM caching strategies depend on, and neither depends on the noise process. So the masked diffusion caching strategies port over almost directly: cache the stable regions, recompute the changing one, and refresh all positions occasionally. My uniform-cache engine is essentially that, and it runs more than an order of magnitude faster than the uncached baseline with no meaningful quality loss (tested on 3B and 10B parameter models).
 

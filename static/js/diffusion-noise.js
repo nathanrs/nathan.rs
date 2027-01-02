@@ -1,6 +1,6 @@
 // The sentences, noise words, confidences and drift amounts are made up.
 
-import { appear, BEAT_MS, CELL, ease, figure, flow, hash, KEY, lerp, mount, paragraph, proseType, seg, snap, TITLE } from "./textbook.js";
+import { appear, BEAT_MS, CELL, clamp, ease, figure, flow, hash, KEY, lerp, mount, paragraph, proseType, seg, snap, TITLE, width } from "./textbook.js";
 
 const SENTENCE = "the sky was a pale gold then grey".split(" ");
 const MASK = { text: "mask", type: "note", tone: "masked" };
@@ -145,6 +145,75 @@ const changesFigure = (process) => (canvas) => {
   });
 };
 
+const CAT = [
+  "0000000000000000000000000000",
+  "0000200000000000000000020000",
+  "0000861000000000000001680000",
+  "0000998400000000000048990000",
+  "0001967972000000002798691000",
+  "0002954689834664379964592000",
+  "0003954459fa9cd9af9644593000",
+  "0004954799fa9cd9af9975494000",
+  "0005958999ea9cd9ae9998595000",
+  "0006999999999bb9999999996000",
+  "0006999999999999999999997000",
+  "0007999877799999987779998000",
+  "00089981cd07999981cd07999000",
+  "00199941ff24999941ff24999200",
+  "00399941ff24999941ff24999400",
+  "00499970dd07999970dd07999500",
+  "006ccc9777799999977779ccc600",
+  "005ccc9999631001369999ccc500",
+  "0029999982007997002899999200",
+  "003ccc9920002ee3000299ccc300",
+  "0039cc9600000780000069cc9400",
+  "00007995000009a0000049970000",
+  "0000189600688dc8860059810000",
+  "0000018920189218920198200000",
+  "0000001682000000002861000000",
+  "0000000026631001366200000000",
+  "0000000000134444310000000000",
+  "0000000000000000000000000000",
+].map((row) => [...row].map((digit) => (2 * parseInt(digit, 16)) / 15 - 1));
+const GRAIN = CAT.map((row, y) => row.map((_, x) => 0.6 * Math.sqrt(-2 * Math.log(1 - hash(y * 61 + x))) * Math.cos(2 * Math.PI * hash(y * 67 + x + 5000))));
+
+function imageFigure(canvas) {
+  const DOT = 3.4,
+    SIDE = CAT.length * DOT,
+    FIRST = 0.6 * BEAT_MS,
+    EACH = BEAT_MS;
+  const signals = canvas.clientWidth < 480 ? [1, 0.5, 0] : [1, 0.8, 0.5, 0.2, 0];
+  const LAST = signals.length - 1,
+    CLEAR = FIRST + LAST * EACH + 0.3 * BEAT_MS,
+    REVERSE = CLEAR + 0.8 * BEAT_MS;
+
+  figure(canvas, { height: () => Math.ceil(2 * TITLE + SIDE), play: REVERSE + LAST * EACH }, (g, { W, t }) => {
+    const pitch = (W - 1 - SIDE) / LAST,
+      reversing = t >= CLEAR;
+    const picture = (x, signal) =>
+      CAT.forEach((row, r) =>
+        row.forEach((value, c) => {
+          const ink = clamp((Math.sqrt(signal) * value + Math.sqrt(1 - signal) * GRAIN[r][c] + 1) / 2, 0, 1);
+          if (ink > 0.04) g.dot(x + (c + 0.5) * DOT, TITLE + (r + 0.5) * DOT, 0.5 * DOT * Math.sqrt(ink));
+        }),
+      );
+    signals.forEach((signal, k) => {
+      const start = reversing ? REVERSE + (LAST - 1 - k) * EACH : FIRST + (k - 1) * EACH;
+      const source = signals[reversing ? k + 1 : k - 1] ?? signal;
+      g.box(k * pitch, TITLE, SIDE, SIDE);
+      const given = k === (reversing ? LAST : 0);
+      if (reversing && !given) g.faded(1 - appear(t, CLEAR), () => picture(k * pitch, signal));
+      g.faded(given ? 1 : appear(t, start), () => picture(k * pitch, lerp(source, signal, ease(seg(t, start + 0.2 * EACH, start + 0.9 * EACH)))));
+    });
+
+    const below = 2 * TITLE + SIDE - 9;
+    g.title("forward", 0, 9);
+    g.title("reverse", W, below, "right");
+    g.vector([width("forward", "title") + 10, snap(9)], [W, snap(9)], { heavy: t >= FIRST && t < CLEAR });
+    g.vector([W - width("reverse", "title") - 10, snap(below)], [0, snap(below)], { heavy: t >= REVERSE });
+  });
+}
+
 const ROWS_GAP = 54;
 const ROWS_H = 2 * CELL + ROWS_GAP + 2;
 
@@ -288,6 +357,7 @@ mount({
   hero,
   "ar-cache": arCacheFigure,
   "diffusion-drift": diffusionDriftFigure,
+  image: imageFigure,
   masked: changesFigure(MASKED),
   uniform: changesFigure(UNIFORM),
   "confidence-ltr": confidenceFigure,

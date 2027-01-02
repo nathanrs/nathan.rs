@@ -10,7 +10,7 @@ heroPhoneHeight: 464px
 
 A while back I wrote about [language modeling without neural networks](/posts/unbounded-n-gram/), where I generated Shakespeare with an unbounded n-gram model: no weights, no training, just counting. Fortuitously, I came across the paper [Language Modeling is Compression](https://arxiv.org/abs/2309.10668), which mentioned the **compression–prediction equivalence**:
 
-> **every prediction model is inherently a compressor, and all compression algorithms are prediction models**.
+> every prediction model is inherently a compressor, and all compression algorithms are prediction models.
 
 This led to the natural question: *can `gzip` do language modeling?*[^1]
 No neural network, no learned parameters, nothing. Just the compressor that ships with your operating system. You prime it with a corpus, give it a normal text prompt, and it continues that prompt by searching for the byte sequences that compress best. Here's some real, unedited output after priming it on tiny Shakespeare:
@@ -33,7 +33,7 @@ again; and after it ag .
 
 It turns out, kind of? It's not exactly coherent text, but it clearly *knows* something about the text. Much more than I expected `gzip` to *know*.[^2] So how can a compressor generate this?
 
-> *This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=49797323).*
+*This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=49797323).*
 
 
 
@@ -50,6 +50,9 @@ This is not a coincidence; it's the core of information theory. The number of bi
 That gives us a score. If I have some context and I want to know how good a candidate continuation is, I just measure:
 
 $$\text{score}(\text{candidate}) = \texttt{len(gzip(context + candidate))}$$
+
+<!-- anim: a window of text over three continuations. Each piece gzip can copy is shaded in both places at once, then the bytes the continuation adds are written. -->
+<figure><canvas data-anim="window" style="--height: 283px; --phone-height: 302px" role="img" aria-label="Three continuations scored against a window of Shakespeare. One that repeats a whole line from the window adds 3 bytes. One stitched from four pieces of the window adds 8. One that shares nothing with the window adds 20."></canvas><figcaption><i>Fig. 1.</i> Three continuations of about the same length. The pieces <code>gzip</code> copies from its window are shaded.</figcaption></figure>
 
 The smaller the compressed length, the more "predicted" the candidate is. To prime the model, I include a corpus in gzip's window. Any continuation that looks like the corpus compresses small, and any continuation that doesn't compresses large.
 
@@ -76,10 +79,10 @@ The loop is:
 
 One detail that matters is that **only the last `tail` bytes of generated output stay in the scoring context.** DEFLATE codes nearby matches more cheaply than far ones, so if gzip could see its entire history, the cheapest thing to do is often to fall into verbatim loops, repeatedly copying text it just emitted.
 
-<!-- anim: the output in a box on the left, scrolling as it grows. The six finalists of each step are in an equal box on the right, and an arrow runs from the picked one. -->
-<figure><canvas data-anim="replay" style="--height: 222px; --phone-height: 464px" role="img" aria-label="A replay of gzipt continuing the prompt MENENIUS. At each of nine steps six candidate continuations are listed with their compressed sizes, which differ by at most one byte. One is picked and appended to the output."></canvas><figcaption><i>Fig. 1.</i> A real run. At each step <code>gzipt</code> samples one of the best continuations and appends it.</figcaption></figure>
+<!-- anim: a tree of next bytes growing from the prompt, one byte at a time. Each candidate gets its compressed size, then the three best are shaded and only those are extended. -->
+<figure><canvas data-anim="beam" style="--height: 309px" role="img" aria-label="A beam search of width 3 after the prompt KATHARINA. Each kept continuation is extended by several bytes, each extension is scored by its compressed size, and the best three are kept. They spell ’Tis, Alack and Be of."></canvas><figcaption><i>Fig. 2.</i> A real search with <code>beam_width</code> 3, after <code>KATHARINA:</code>. Each number is a compressed size in bytes. Only the three best extensions of each continuation are drawn.</figcaption></figure>
 
-You can see the decoding and scoring process in the animation above, which is the same replay shown at the top. The whole thing is one file of pure standard-library Python (just `zlib`). Code's on [GitHub](https://github.com/nathanrs/gzipt) if you want to play with it.
+The animation at the top is a replay of a real run. At each step, `gzipt` samples one of the best spans and appends it. The whole thing is one file of pure standard-library Python (just `zlib`). Code's on [GitHub](https://github.com/nathanrs/gzipt) if you want to play with it.
 
 
 

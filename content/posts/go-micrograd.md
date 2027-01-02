@@ -2,6 +2,9 @@
 title: "Intro to Autograd Engines: Karpathy's Micrograd in Go"
 date: 2023-11-11T08:57:53-06:00
 tags: ["Programming"]
+hero: "/js/go-micrograd.js"
+heroHeight: 176px
+heroPhoneHeight: 360px
 ---
 
 For a while, I wanted to build a complete autograd engine. What is an autograd engine, you might ask? To find the answer, we first must know what a neural network is.
@@ -66,11 +69,9 @@ Now this is just a very basic example. You can see how things get more complex w
 ## What is an Autograd Engine?
 Finally, we can answer our original question. An autograd engine is a program that can automatically calculate the partial derivatives of each weight with respect to the loss. The example above was simple since we only had one weight, but we currently have models with *hundreds of billions* of weights, so having a way to automatically determine these partial derivatives is essential.
 
-This is typically done by creating a computation graph which is a directed acyclic graph (DAG) that represents an expression into its operands and operators. An image is worth a thousand words, the image below should give you a good idea:
+This is typically done by creating a computation graph which is a directed acyclic graph (DAG) that represents an expression into its operands and operators. The graph at the top of this post is one for $L = (a \cdot b + c) \cdot f$. The values are computed from left to right. The gradients are then computed from right to left, each one being the gradient after it times the number on the arrow.
 
-<figure><img alt="micrograd computation graph" src="/images/micrograd-graphviz.webp"></figure>
-
-This image is a computation graph visual generated from Andrej Karpathy's micrograd repo. Micrograd is a small scalar-based autograd engine written in Python. It in total is only a couple hundred lines of code, and I highly recommend anyone who hasn't seen it to watch it.
+It is redrawn from Andrej Karpathy's micrograd repo. Micrograd is a small scalar-based autograd engine written in Python. It in total is only a couple hundred lines of code, and I highly recommend anyone who hasn't seen it to watch it.
 
 Not too long ago, I started to build an autograd engine in Rust, but that fell into the large graveyard of dead projects. Recently I've been writing a lot of Go and have really appreciated the simplicity of the language and the speed of development, so decided to give it another go with Go (hehe).
 
@@ -247,15 +248,8 @@ func main() {
 
 This training loop does the forward, backward, and update steps 6 times.
 
-```
-❯ go run main.go
-Iter:  0, Loss: 10.24, w: 1.68
-Iter:  1, Loss: 0.4096, w: 1.936
-Iter:  2, Loss: 0.01638, w: 1.987
-Iter:  3, Loss: 0.0006554, w: 1.997
-Iter:  4, Loss: 2.621e-05, w: 1.999
-Iter:  5, Loss: 1.049e-06, w: 2
-```
+<!-- anim: a dot steps down the loss curve to w = 2. Each step fills in a row of the table with the weight, its loss and its gradient. -->
+<figure><canvas data-anim="descent" style="--height: 188px; --phone-height: 386px" role="img" aria-label="The loss curve of one weight, with its minimum at w = 2. Over six iterations w goes 0.4, 1.68, 1.936, 1.9872, 1.9974, 1.9995 and the loss falls from 10.24 to 0.000001."></canvas><figcaption><i>Fig. 1.</i> Training <code>double(x)</code>. Each row is one iteration.</figcaption></figure>
 
 We can see that after only 6 iterations, it already found the correct value of `w` to minimize the loss. 
 

@@ -1,6 +1,7 @@
 // Recorded from gzipt.py on tinyshakespeare: window 30000, horizon 24, beam_width 32, temperature 0.5, seed 3.
+// The matches in WINDOW come from decoding zlib's own output. BEAM is recorded on the last 30,000 bytes of the tinyshakespeare test split, prompt "KATHARINA:\n", beam_width 3.
 
-import { appear, BEAT_MS, clamp, figure, mount, TITLE, width, wrap, written } from "./textbook.js";
+import { appear, BEAT_MS, CELL, clamp, figure, KEY, mount, snap, TITLE, width, wrap, written } from "./textbook.js";
 
 const PROMPT = "MENENIUS:\n";
 const STEPS = [
@@ -163,4 +164,117 @@ function replay(canvas) {
   });
 }
 
-mount({ hero: replay, replay });
+const WINDOW =
+  "Before we proceed any further, hear me speak. Speak, speak. You are all resolved rather to die than to famish? Resolved, resolved. First, you know Caius Marcius is chief enemy to the people. We know it, we know it. Let us kill him, and we will have corn at our own price.";
+const CANDIDATES = [
+  { text: "Let us kill him, and we will", bytes: 3, copies: [[0, 28, 215]] },
+  { text: "You know the people will have", bytes: 8, copies: [[0, 4, 60], [4, 5, 206], [9, 10, 179], [19, 10, 238]] },
+  { text: "Quick zebras vex old judges.", bytes: 20, copies: [] },
+];
+
+function windowFigure(canvas) {
+  const LINE = 19,
+    ROW = 30,
+    EACH = 0.9 * BEAT_MS,
+    FIRST = 0.6 * BEAT_MS;
+  const narrow = (W) => W < 480;
+  const linesIn = (W) => wrap(WINDOW, narrow(W) ? 56 : 60);
+  const below = (W) => TITLE + linesIn(W).length * LINE + 2 * PAD + 20;
+
+  let at = FIRST;
+  const timed = CANDIDATES.map(({ text, bytes, copies }) => {
+    const starts = copies.map((_, i) => at + i * EACH);
+    at += copies.length * EACH;
+    const weighed = at;
+    at += EACH;
+    return { text, bytes, copies, starts, weighed };
+  });
+
+  figure(canvas, { height: (W) => below(W) + TITLE + CANDIDATES.length * ROW, play: at - 0.4 * BEAT_MS }, (g, { W, t }) => {
+    const type = narrow(W) ? "codeSmall" : "code",
+      char = width("M", type),
+      lines = linesIn(W);
+    const w = Math.min(W - 1, 60 * char + 2 * PAD + 2),
+      x = (W - 1 - w) / 2;
+
+    const copied = (from, length, alpha) => {
+      let start = 0;
+      lines.forEach((line, i) => {
+        const a = Math.max(from, start),
+          b = Math.min(from + length, start + line.length);
+        if (b > a) g.faded(alpha, () => g.shaded(x + PAD + (a - start) * char, TITLE + PAD + i * LINE, (b - a) * char, LINE));
+        start += line.length + 1;
+      });
+    };
+    g.title("window", x, 9);
+    g.box(x, TITLE, w, lines.length * LINE + 2 * PAD);
+    for (const { copies, starts } of timed) {
+      copies.forEach(([, length, from], i) => copied(from, length, appear(t, starts[i]) - appear(t, starts[i] + EACH)));
+    }
+    lines.forEach((line, i) => g[type](line, x + PAD, TITLE + PAD + (i + 0.5) * LINE));
+
+    const top = below(W);
+    g.title("continuation", x, top + 9);
+    g.note("bytes added", x + w, top + 9, "right");
+    timed.forEach(({ text, bytes, copies, starts, weighed }, r) => {
+      const mid = top + TITLE + (r + 0.5) * ROW;
+      copies.forEach(([to, length], i) => g.faded(appear(t, starts[i]), () => g.shaded(x + PAD + to * char + (i ? 1 : 0), mid - LINE / 2, length * char - (i ? 1 : 0), LINE)));
+      g[type](text, x + PAD, mid);
+      const shown = appear(t, weighed);
+      g.faded(1 - shown, () => g.blank(x + w - PAD - 16, mid, 16));
+      g.faded(shown, () => g.data(String(bytes), x + w - PAD, mid, "right"));
+    });
+  });
+}
+
+const BEAM = [
+  [["'", 13080], ["A", 13080], ["B", 13080]],
+  [["T", 13080], ["\n", 13081], [" ", 13081], ["l", 13080], ["\n", 13081], [" ", 13081], ["e", 13080], ["\n", 13081], [" ", 13081]],
+  [["i", 13080], ["\n", 13081], [" ", 13081], ["a", 13080], ["\n", 13081], [" ", 13081], [" ", 13080], ["s", 13080], ["\n", 13081]],
+  [["s", 13080], ["\n", 13081], [" ", 13081], ["c", 13080], ["\n", 13081], [" ", 13081], ["o", 13080], ["\n", 13081], [" ", 13081]],
+  [[" ", 13080], ["\n", 13081], ["!", 13081], ["k", 13080], ["\n", 13081], [" ", 13081], ["f", 13080], ["\n", 13081], [" ", 13081]],
+];
+const BEAMS = 3;
+
+function beamFigure(canvas) {
+  const ROW = 25,
+    SPLIT = 9,
+    ROOT = 24,
+    EACH = 1.7 * BEAT_MS,
+    FIRST = 0.5 * BEAT_MS;
+  const SHOWN_AS = { "\n": "\\n", " ": "␣" };
+  const sizes = BEAMS * (BEAMS * ROW + SPLIT) - SPLIT;
+  const columns = (W) => (W < 480 ? 4 : BEAM.length);
+
+  figure(canvas, { height: () => TITLE + sizes + KEY, play: FIRST + columns(canvas.clientWidth) * EACH + 0.3 * BEAT_MS }, (g, { W, t }) => {
+    const count = columns(W),
+      tail = width("13,080", "data") + 5,
+      pitch = (W - 1 - ROOT - CELL - tail) / (count - 1);
+    const x = (k) => ROOT + k * pitch,
+      y = (beam, rank) => TITLE + beam * (BEAMS * ROW + SPLIT) + (rank + 0.5) * ROW;
+    const chosen = t >= FIRST + count * EACH;
+
+    const root = [4, y(1, 1)];
+    for (let b = 0; b < BEAMS; b++) g.line([root, [x(0), y(b, 0)]], { heavy: chosen && !b });
+    g.dot(...root, 4);
+    for (let k = 0; k < count; k++) {
+      const scored = appear(t, FIRST + k * EACH),
+        pruned = appear(t, FIRST + (k + 0.45) * EACH);
+      g.note(`byte ${k + 1}`, x(k) + CELL / 2, 9, "center");
+      BEAM[k].forEach(([char, bytes], i) => {
+        const beam = k ? Math.floor(i / BEAMS) : i,
+          rank = k ? i % BEAMS : 0,
+          mid = y(beam, rank);
+        if (k) g.line([[x(k - 1) + CELL + tail + 1, y(beam, 0)], [x(k), mid]], { heavy: chosen && !i });
+        g.box(x(k), mid - ROW / 2 + 1, CELL, ROW - 2, { tone: "focus", shade: rank ? 0 : pruned });
+        g.faded(scored, () => {
+          g.code(SHOWN_AS[char] ?? char, x(k) + CELL / 2, mid, "center");
+          g.data(bytes.toLocaleString("en-US"), x(k) + CELL + 4, mid);
+        });
+      });
+    }
+    g.key([["focus", "kept"], ["plain", "pruned"]]);
+  });
+}
+
+mount({ hero: replay, window: windowFigure, beam: beamFigure });

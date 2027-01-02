@@ -2,7 +2,6 @@
 title: "Device-Independent Neural Compression"
 date: 2026-11-22T10:00:00-08:00
 tags: ["Systems & Performance"]
-featured: true
 hero: "/js/tunazip.js"
 heroHeight: 316px
 heroPhoneHeight: 332px

@@ -2,6 +2,9 @@
 title: "Where Rust Shines: Algebraic Types and Match Statements"
 date: 2023-11-11T08:51:57-06:00
 tags: ["Programming"]
+hero: "/js/where-rust-shines.js"
+heroHeight: 258px
+heroPhoneHeight: 212px
 ---
 
 
@@ -166,3 +169,6 @@ impl Expr {
     }
 }
 ```
+
+<!-- anim: the expression (a + b) * c as a tree, and next to it the tree expand() returns. The nodes being matched are gray on one side while the nodes built from them appear on the other. -->
+<figure><canvas data-anim="expand" style="--height: 164px" role="img" aria-label="Expanding the tree for (a + b) * c. A Mul over an Add of a and b, and c, becomes an Add of two Muls: a times c, and b times c. c is cloned into both."></canvas><figcaption><i>Fig. 1.</i> What the first match arm does to <code>(a + b) * c</code>. <code>c</code> is cloned into both products.</figcaption></figure>

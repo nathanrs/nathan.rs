@@ -18,7 +18,7 @@ I always wondered, *what if we just didn't use floats?* Integer addition is exac
 
 Eventually I found time to build [DetLLM](https://github.com/nathanrs/detllm) during a SpaceXAI hackathon. In this post I'll walk through why LLM inference is nondeterministic, why integers fix it, and how to run every part of an LLM (matmuls, softmax, normalization, rotary embeddings) without a single floating-point operation.
 
-> *This work was presented at the [ML for Systems](https://openreview.net/forum?id=qZ9aVMCui6) and [On-Device Intelligence](https://openreview.net/forum?id=yCJPh9NkW1) workshops at NeurIPS 2026. Read the paper [here](https://openreview.net/forum?id=qZ9aVMCui6).*
+*This work was presented at the [ML for Systems](https://openreview.net/forum?id=qZ9aVMCui6) and [On-Device Intelligence](https://openreview.net/forum?id=yCJPh9NkW1) workshops at NeurIPS 2026. Read the paper [here](https://openreview.net/forum?id=qZ9aVMCui6).*
 
 The animation above is the whole result. The same prompt runs in nine configurations across three machines; the fp16 runs drift apart from the first token, and at step 457 one of them forks onto different text. The integer runs never move.
 

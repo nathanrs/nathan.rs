@@ -14,7 +14,7 @@ In another experiment, they asked Astra to make Qwen3.5-0.8B better at math by e
 
 Looking at Astra's edit, I realized most of its search was solving a linear program by trial and error. It spent about 8 hours and 28 forward passes choosing which weights to change and by how much. A couple of LP solves, about a minute each, do the same job with 8× fewer changed weights. In this post I'll walk through the edit, why it's an LP, and what that says about the fix itself.
 
-> *This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=50452655).*
+*This article appeared on Hacker News. Link to the [discussion here](https://news.ycombinator.com/item?id=50452655).*
 
 
 
@@ -100,8 +100,8 @@ Pushing harder than $\alpha = 1$ helped more, and a random direction did nothing
 
 The paper released Astra's full logs: every tool call, every forward pass, every note it wrote to itself. Astra had a Python kernel with the weights loaded and a budget of 50 forward passes, each a batched run of the model on training problems or texts of its choosing.
 
-<!-- anim: Astra's run as a chart of four stages over 20 hours, with a tick for each of its 50 passes, the moment the edit was frozen and the outage -->
-<figure><canvas data-anim="timeline" style="--height: 152px" role="img" aria-label="Astra's 20-hour run split into phases: 15 minutes to find the loop direction, about two hours to choose layers, about eight hours to tune the edit, and the rest confirming it."></canvas><figcaption><i>Fig. 5.</i> Astra’s run. Each tick in the last row is one forward pass.</figcaption></figure>
+<!-- anim: Astra's run as a chart of four stages over its 15.6 working hours, with a tick for each of its 50 passes and the moment the edit was frozen -->
+<figure><canvas data-anim="timeline" style="--height: 152px" role="img" aria-label="Astra's run split into phases: 15 minutes to find the loop direction, about two hours to choose layers, about eight hours to tune the edit, and about six confirming it."></canvas><figcaption><i>Fig. 5.</i> Astra’s run. Each tick in the last row is one forward pass.</figcaption></figure>
 
 The edit was frozen after about 10 hours, and the last 17 passes re-tested it without changing anything.[^timeline] Of those 10 hours, finding $u$ took 15 minutes. Finding $v$ took about 8 hours.
 
@@ -233,7 +233,7 @@ Or use the BibTex citation:
 
 
 [^paper]: Rikiya Takehi, Jayden Teoh, Alex Zhang and Omar Khattab, [*Sparks of Weight-Space Programming*](https://rikiyat.github.io/blog/weight-space-programming/), MIT CSAIL, 2026. The [logs](https://github.com/RikiyaT/lm_understand-logs) are released under CC BY 4.0, and everything about Astra's run in this post comes from them.
-[^timeline]: Astra's full run took 158 turns and 20.3 hours, 4.7 of them an outage. 19 forward passes failed and weren't counted against its budget. The full breakdown is in the [write-up](https://github.com/nathanrs/weight-space-lp/blob/main/docs/WRITEUP.md).
+[^timeline]: Astra's full run took 158 turns and 20.3 hours, 4.7 of them an outage, which Fig. 5 leaves out. 19 forward passes failed and weren't counted against its budget. The full breakdown is in the [write-up](https://github.com/nathanrs/weight-space-lp/blob/main/docs/WRITEUP.md).
 [^loops]: A token counts as repeated if the 16 tokens ending at it already appeared earlier in the answer. A loop starts at the first point after which at least 80% of the remaining tokens are repeats. Looping tokens are repeats at least 64 tokens into a loop. Productive tokens come at least 256 tokens before it, or anywhere in an answer that finished.
 [^effect]: Each column is ranked by $|v_j|$ times the standard deviation of $h_j$, roughly how much it adds along $u$ at a typical token.
 [^pdhg]: PDHG (primal-dual hybrid gradient) only needs matrix-vector products, so all the token constraints fit on the GPU at once, and it returns an exactly sparse $v$.

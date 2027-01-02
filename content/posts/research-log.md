@@ -2,7 +2,9 @@
 title: "Local SGD and DiLoCo Research Musings"
 date: 2025-10-14T10:54:27-05:00
 tags: ["Systems & Performance"]
-script: "/js/research-log.js"
+hero: "/js/research-log.js"
+heroHeight: 304px
+heroPhoneHeight: 304px
 ---
 
 > Here are some notes I wrote over this topic. I've switched my master's thesis to a different topic, but there were many interesting research directions I found in this area.
@@ -13,6 +15,9 @@ script: "/js/research-log.js"
 It is October 15th, 2025. For my last year of my master's, I decided to a thesis around distributed low-communication training. Essentially, how can we train large models efficiently across distributed nodes and not be utterly destroyed by network latency and bandwidth?
 
 The main approach currently is Local SGD, where we have $M$ distributed workers (which consist of one or more nodes) that each take $H$ local optimization steps. After each worker finishes their $H$ steps, we take the average of the distance of each worker's ending parameter state from their starting parameter state to get what we call an *outer-gradient* or a *pseudo-gradient*. We update the original weights with the outer-gradient using an outer-optimizer.
+
+<!-- anim: three rounds. Four dots leave the same point, each takes four local steps along its own path, and the four slide together into their average, where the next round starts. -->
+<figure><canvas data-anim="averaging" style="--height: 196px" role="img" aria-label="Local SGD as paths through the weights. Each round, four workers start at the same point, take four local steps in slightly different directions, and are averaged into one point where the next round starts."></canvas><figcaption><i>Fig. 1.</i> Local SGD with four workers and H = 4. The heavy arrow is the outer step.</figcaption></figure>
 
 Below is the algorithm in pseudo-code.
 
@@ -82,14 +87,14 @@ For variants that mask communication with computation, it leads to a higher requ
 To first understand HALoS, we need to first understand [Async Local-SGD](https://arxiv.org/abs/2401.09135) (also known as Async DiLoCo). Essentially, instead of each worker synchronizing every $H$ steps, instead when they finish, they independently push their updates to a parameter server without waiting on others.
 
 <!-- anim: four workers of different speeds fill their local steps and send updates to one server, whose version goes up with each -->
-<figure><canvas data-anim="async-sgd" style="--height: 136px" role="img" aria-label="Four workers under one parameter server. Each takes four local steps at its own speed, sends its update and starts again from the newest version. The slowest worker's update is several versions behind when it arrives."></canvas><figcaption><i>Fig. 1.</i> Async Local-SGD. By the time a slow worker finishes, the server has moved on.</figcaption></figure>
+<figure><canvas data-anim="async-sgd" style="--height: 136px" role="img" aria-label="Four workers under one parameter server. Each takes four local steps at its own speed, sends its update and starts again from the newest version. The slowest worker's update is several versions behind when it arrives."></canvas><figcaption><i>Fig. 2.</i> Async Local-SGD. By the time a slow worker finishes, the server has moved on.</figcaption></figure>
 
 While this means we don't suffer synchronization costs, we now suffer from staleness because we are applying each worker's outer-update step individually and synchronously instead of taking one step using the average. This makes parameter drift (gradients being applied when the loss landscape has changed) which can lead to convergence issues.
 
 HALoS doesn't directly address the staleness issue. Instead, it focuses on minimizing computation idle time. HALoS introduces *Local Parameter Servers (LPS)* within each region and a *global parameter server (GPS)* which merges updates across regions. One way to think about it is that we are running multiple instances of Async Local-SGD, each having multiple workers within the same region. We treat each LPS as a worker in Async Local-SGD and have another parameter server (the GPS) which they send updates to.
 
 <!-- anim: workers send to their region's server often, and the regional servers send to the global one rarely -->
-<figure><canvas data-anim="halos" style="--height: 182px" role="img" aria-label="A global parameter server over four local parameter servers, each with three workers. Workers send updates to their local server often. Local servers exchange parameters with the global one less often."></canvas><figcaption><i>Fig. 2.</i> HALoS. Workers update their local parameter server (LPS) often, and each LPS syncs with the global one less often.</figcaption></figure>
+<figure><canvas data-anim="halos" style="--height: 182px" role="img" aria-label="A global parameter server over four local parameter servers, each with three workers. Workers send updates to their local server often. Local servers exchange parameters with the global one less often."></canvas><figcaption><i>Fig. 3.</i> HALoS. Workers update their local parameter server (LPS) often, and each LPS syncs with the global one less often.</figcaption></figure>
 
 At this layer though, when a LPS communicates with the GPS, because of the lower bandwidth and increased latency, the LPS continues to apply updates from its workers. When it receives the updated parameters from the GPS, it merges it with its updated local parameters instead of replacing them.
 
