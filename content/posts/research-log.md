@@ -4,7 +4,7 @@ date: 2025-10-14T10:54:27-05:00
 tags: ["Systems & Performance"]
 hero: "/js/research-log.js"
 heroHeight: 304px
-heroPhoneHeight: 304px
+heroPhoneHeight: 238px
 ---
 
 > Here are some notes I wrote over this topic. I've switched my master's thesis to a different topic, but there were many interesting research directions I found in this area.

@@ -4,7 +4,7 @@ date: 2026-11-22T10:00:00-08:00
 tags: ["Systems & Performance"]
 hero: "/js/tunazip.js"
 heroHeight: 316px
-heroPhoneHeight: 332px
+heroPhoneHeight: 240px
 ---
 
 A few days ago Tufa Labs [tweeted](https://x.com/tufalabs/status/2123350647273631907) that they'd compressed 1 GB of Wikipedia to 105 MB, losslessly, beating other compressors like zip or xz by 2-3x. Their compressor, **tufazip**, isn't an algorithm in the usual sense. It's a 163M-parameter transformer that trains on the file as it compresses it, with an arithmetic coder turning its predictions into bits.[^tufazip]

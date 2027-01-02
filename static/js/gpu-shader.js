@@ -2,7 +2,7 @@
 
 import { appear, BEAT_MS, CELL, ease, figure, hash, KEY, lerp, mount, num, seg, snap, TITLE } from "./textbook.js";
 
-const TOKENS = 16,
+const TOKENS = innerWidth < 640 ? 12 : 16,
   WIDTH = 10;
 
 const noise = (n) => 2 * hash(n) - 1;
@@ -36,8 +36,9 @@ const SCORES_AT = BEAT_MS,
 function hero(canvas) {
   const narrow = (W) => W < 620,
     TIMES = 20,
-    DROP = 44;
-  const cellIn = (W) => (narrow(W) ? Math.min(8, (W - 1 - TIMES - 58) / (WIDTH + 2 * TOKENS)) : Math.min(8, (W - 1 - 2 * TIMES - 3 * 50) / (3 * TOKENS + 3 * WIDTH)));
+    DROP = 28,
+    PHONE_CELL = 5;
+  const cellIn = (W) => (narrow(W) ? PHONE_CELL : Math.min(8, (W - 1 - 2 * TIMES - 3 * 50) / (3 * TOKENS + 3 * WIDTH)));
 
   figure(canvas, { height: (W) => Math.ceil(TITLE + TOKENS * cellIn(W) * (narrow(W) ? 2 : 1) + (narrow(W) ? DROP + 24 : 0) + KEY + 2), play: PLAY }, (g, { W, t }) => {
     const cell = cellIn(W),

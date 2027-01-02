@@ -68,7 +68,7 @@ function hero(canvas) {
     column = (W) => (narrow(W) ? W : (W - GAP) / 2),
     type = (W) => ({ ...proseType(W), ...(W < 640 && { type: "codeSmall" }) });
   const RUNS = narrow(canvas.clientWidth)
-    ? [writing("code", CODE.slice(0, 9).join("\n")), writing("prose", STORY.slice(1, 3).join("").trim())]
+    ? [writing("code", CODE.slice(0, 5).join("\n")), writing("prose", STORY[2].trim())]
     : [writing("code", CODE.slice(6).join("\n")), writing("prose", STORY.join(""))];
   const textH = (W) => RUNS.map(({ lines }) => textHeight(lines, column(W), type(W)));
   const longest = Math.max(...RUNS.map(({ seconds }) => seconds));

@@ -15,12 +15,14 @@ function denoised({ words, states }, k, shade) {
 }
 
 function hero(canvas) {
-  const STEP = 0.8 * BEAT_MS;
+  const STEP = 0.8 * BEAT_MS,
+    PHONE_WORDS = 106;
   DATA.then(({ hero: run }) => {
     const last = run.states.length - 1;
-    figure(canvas, { height: (W) => textHeight(run.words, W, proseType(W)), play: (last + 1) * STEP }, (g, { W, t }) => {
+    const wordsIn = (W) => (W < 560 ? run.words.slice(0, PHONE_WORDS) : run.words);
+    figure(canvas, { height: (W) => textHeight(wordsIn(W), W, proseType(W)), play: (last + 1) * STEP }, (g, { W, t }) => {
       const k = Math.min(last, Math.floor(t / STEP));
-      paragraph(g, run.words, 0, 0, W, proseType(W), denoised(run, k, appear(t, k * STEP) - appear(t, (last + 1) * STEP - 300)));
+      paragraph(g, wordsIn(W), 0, 0, W, proseType(W), denoised(run, k, appear(t, k * STEP) - appear(t, (last + 1) * STEP - 300)));
     });
   });
 }

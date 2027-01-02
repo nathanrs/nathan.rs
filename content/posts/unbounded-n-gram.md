@@ -4,7 +4,7 @@ date: 2026-01-17T18:47:03-06:00
 tags: ["Language Models"]
 hero: "/js/unbounded-n-gram.js"
 heroHeight: 396px
-heroPhoneHeight: 442px
+heroPhoneHeight: 238px
 ---
 
 Generating Shakespeare has become the ["Hello World"](https://en.wikipedia.org/wiki/%22Hello,_World!%22_program) of language models.[^1]

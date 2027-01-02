@@ -13,14 +13,16 @@ const TEXT_KEY = [
   ["wrong", "repeated text"],
 ];
 
-const columns = (room) => Math.floor(room / width("M", "code"));
+const columns = (room, type = "code") => Math.floor(room / width("M", type));
 const boxed = (line) => line.startsWith("\\boxed{");
 
 function hero(canvas) {
   const GAP = 44,
-    BAR = 14;
-  const rowsIn = (W) => (W < 600 ? 7 : 11);
-  const panelH = (W) => TITLE + rowsIn(W) * LINE + 10 + BAR + 20;
+    BAR = 14,
+    BETWEEN = 14;
+  const layout = (W) => (W < 600 ? { narrow: true, rows: 3, type: "codeSmall", line: 14, below: 0 } : { rows: 11, type: "code", line: LINE, below: 20 });
+  const panelH = ({ rows, line, below }) => TITLE + rows * line + 10 + BAR + below;
+  const heightOf = (L) => (L.narrow ? 2 * panelH(L) + BETWEEN : panelH(L)) + KEY;
 
   DATA.then(({ hero: { base, lp } }) => {
     const later = (tokens) => ({ text: `${fmt(tokens)} tokens later`, skip: true });
@@ -47,21 +49,21 @@ function hero(canvas) {
       },
     ];
 
-    figure(canvas, { height: (W) => (W < 600 ? 2 : 1) * panelH(W) + (W < 600 ? 22 : 0) + KEY, play: 14 * BEAT_MS }, (g, { W, t }) => {
-      const narrow = W < 600,
-        rows = rowsIn(W),
+    figure(canvas, { height: (W) => heightOf(layout(W)), play: 14 * BEAT_MS }, (g, { W, t }) => {
+      const L = layout(W),
+        { narrow, rows, type, line: lineH } = L,
         w = narrow ? W : (W - GAP) / 2;
 
       RUNS.forEach(({ name, end, parts }, r) => {
         const x = narrow ? 0 : r * (w + GAP),
-          y = narrow ? r * (panelH(W) + 22) : 0;
+          y = narrow ? r * (panelH(L) + BETWEEN) : 0;
         const lines = [];
         let tokens = 0,
           repeated = 0,
           from = 0,
           done = true;
         parts.forEach(({ text, until, skip, repeated: again, tokens: upTo }, p) => {
-          const all = skip ? [{ text, skip }] : wrap(text, columns(w)).map((text) => ({ text }));
+          const all = skip ? [{ text, skip }] : wrap(narrow ? text.replace(/\n+/g, "\n") : text, columns(w, type)).map((text) => ({ text }));
           const part = lerp(p ? 0 : rows / all.length, 1, seg(t / BEAT_MS, from, until));
           lines.push(...all.slice(0, Math.round(all.length * part)));
           if (again) repeated = (upTo - tokens) * part;
@@ -73,16 +75,16 @@ function hero(canvas) {
         g.title(name, x, y + 9);
         g.data(`${fmt(tokens)} tokens`, x + w, y + 9, "right");
         lines.slice(-rows).forEach((line, i) => {
-          const mid = y + TITLE + (i + 0.5) * LINE;
+          const mid = y + TITLE + (i + 0.5) * lineH;
           if (line.skip) return g.note(line.text, x + w / 2, mid, "center");
-          if (r && boxed(line.text)) g.box(x, mid - 9, width(line.text, "code") + 8, 18, { tone: "focus" });
-          g.code(line.text, x + (r && boxed(line.text) ? 4 : 0), mid);
+          if (r && boxed(line.text)) g.box(x, mid - (lineH + 1) / 2, width(line.text, type) + 8, lineH + 1, { tone: "focus" });
+          g[type](line.text, x + (r && boxed(line.text) ? 4 : 0), mid);
         });
 
-        const barY = y + TITLE + rows * LINE + 10;
+        const barY = y + TITLE + rows * lineH + 10;
         budget(g, x, barY, w - 1, BAR, tokens - repeated, repeated);
-        g.faded(done ? 1 : 0, () => g.data(end, x, barY + BAR + 12));
-        g.note(`limit, ${fmt(LIMIT)} tokens`, x + w, barY + BAR + 12, "right");
+        g.faded(done ? 1 : 0, () => (narrow ? g.note(end, x + g.width(name, "title") + 8, y + 9) : g.data(end, x, barY + BAR + 12)));
+        if (!narrow) g.note(`limit, ${fmt(LIMIT)} tokens`, x + w, barY + BAR + 12, "right");
       });
       g.key(TEXT_KEY);
     });

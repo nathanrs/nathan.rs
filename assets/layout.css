@@ -133,14 +133,6 @@ img.home-vignette {
     }
 }
 
-.post-description {
-    max-width: 38rem;
-    margin: 1rem auto 0;
-    color: var(--color-link);
-    font-size: clamp(1rem, 1.6vw, 1.15rem);
-    line-height: 1.5;
-}
-
 .post-byline {
     display: flex;
     justify-content: center;

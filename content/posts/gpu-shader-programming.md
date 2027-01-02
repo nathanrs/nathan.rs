@@ -4,7 +4,7 @@ date: 2025-05-24T12:20:47-07:00
 tags: ["Systems & Performance"]
 hero: "/js/gpu-shader.js"
 heroHeight: 196px
-heroPhoneHeight: 351px
+heroPhoneHeight: 240px
 ---
 
 A few weeks back, I implemented GPT-2 using WebGL and shaders ([Github Repo](https://github.com/nathanrs/gpt2-webgl/tree/main)) which made the front page of [Hacker News](https://news.ycombinator.com/item?id=43870998). Here is a short write-up over what I learned about old-school general-purpose GPU programming over the course of this project! Above is one attention head as three shader passes: each one reads textures and draws its result into a new one. You can run the full demo locally via the github repo above.

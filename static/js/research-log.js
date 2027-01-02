@@ -6,28 +6,32 @@ const STEPS = 4,
   STEP_BEATS = [0.5, 0.65, 0.85, 1.45];
 
 function hero(canvas) {
-  const LANE = 24,
-    BAR = 16,
-    PANEL = TITLE + STEP_BEATS.length * LANE,
+  const BAR = 16,
     BETWEEN = 18,
     NAMES = 62,
     SYNC = 0.5,
     SLOWDOWN = 0.62 * BEAT_MS;
   const SYNC_ROUND = STEPS * Math.max(...STEP_BEATS) + SYNC;
-  const roundsIn = (W) => (W < 560 ? 2 : 3),
-    end = (W) => roundsIn(W) * SYNC_ROUND;
+  const narrow = (W) => W < 560,
+    roundsIn = (W) => (narrow(W) ? 2 : 3),
+    end = (W) => roundsIn(W) * SYNC_ROUND,
+    lane = (W) => (narrow(W) ? 21 : 24),
+    workers = (W) => (narrow(W) ? STEP_BEATS.toSpliced(1, 1) : STEP_BEATS),
+    panelH = (W) => TITLE + workers(W).length * lane(W);
   const METHODS = [
     { title: "Local SGD", round: () => SYNC_ROUND },
     { title: "Async Local-SGD", round: (step) => STEPS * step + SYNC },
   ];
 
-  figure(canvas, { height: () => 2 * PANEL + BETWEEN + KEY, play: end(canvas.clientWidth) * SLOWDOWN }, (g, { W, t }) => {
-    const now = t / SLOWDOWN,
+  figure(canvas, { height: (W) => 2 * panelH(W) + BETWEEN + KEY, play: end(canvas.clientWidth) * SLOWDOWN }, (g, { W, t }) => {
+    const LANE = lane(W),
+      PANEL = panelH(W),
+      now = t / SLOWDOWN,
       at = (beats) => NAMES + (beats / end(W)) * (W - 6 - NAMES);
     METHODS.forEach(({ title, round }, m) => {
       const top = m * (PANEL + BETWEEN);
       g.title(title, 0, top + 9);
-      STEP_BEATS.forEach((step, i) => {
+      workers(W).forEach((step, i) => {
         const mid = top + TITLE + (i + 0.5) * LANE,
           every = round(step);
         g.data(`worker ${i + 1}`, 0, mid);

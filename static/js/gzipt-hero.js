@@ -107,10 +107,6 @@ const STEPS = [
 ];
 
 const LINE = 17,
-  LINES_SHOWN = 10,
-  ROW = 32,
-  BOX = STEPS[0].spans.length * ROW,
-  PANEL = TITLE + BOX + 2,
   PAD = 11;
 const WEIGH = 1.1 * BEAT_MS,
   WRITE = 1.1 * BEAT_MS,
@@ -122,9 +118,15 @@ const LINES = wrap(PROMPT + spans.join(""), 44).map((text, i, all) => ({ text, s
 
 function replay(canvas) {
   const narrow = (W) => W < 590;
-  const GAP = 48;
+  const GAP = 48,
+    BETWEEN = 12;
+  const linesIn = (W) => (narrow(W) ? 4 : 10),
+    boxH = (W) => linesIn(W) * LINE + 2 * PAD,
+    choices = (W) => (narrow(W) ? 3 : 6),
+    rowH = (W) => (narrow(W) ? CELL : 32),
+    listY = (W) => (narrow(W) ? TITLE + boxH(W) + BETWEEN : 0);
 
-  figure(canvas, { height: (W) => (narrow(W) ? 2 * PANEL + 20 : PANEL), play: STEPS.length * EACH }, (g, { W, t }) => {
+  figure(canvas, { height: (W) => listY(W) + TITLE + choices(W) * rowH(W) + 2, play: STEPS.length * EACH }, (g, { W, t }) => {
     const k = Math.min(STEPS.length - 1, Math.floor(t / EACH)),
       since = t - k * EACH;
     const char = width("M", "code");
@@ -133,12 +135,14 @@ function replay(canvas) {
       done = t >= STEPS.length * EACH;
     const w = narrow(W) ? W - 1 : (W - 1 - GAP) / 2,
       x = narrow(W) ? 0 : w + GAP,
-      y = narrow(W) ? PANEL + 20 : 0;
+      y = listY(W),
+      ROW = rowH(W),
+      LINES_SHOWN = linesIn(W);
 
     const last = LINES.findLastIndex(({ start }) => start < typed),
       top = clamp(last - LINES_SHOWN + 3, 0, LINES.length - LINES_SHOWN);
     g.title("output", 0, 9);
-    g.box(0, TITLE, w, BOX);
+    g.box(0, TITLE, w, boxH(W));
     LINES.slice(top, top + LINES_SHOWN).forEach(({ text, start }, i) => {
       const mid = TITLE + PAD + (i + 0.5) * LINE,
         shown = clamp(typed - start, 0, text.length),
@@ -151,9 +155,11 @@ function replay(canvas) {
 
     g.title("best continuations", x, y + 9);
     g.note("bytes gzipped", x + w, y + 9, "right");
-    STEPS[k].spans.forEach(({ text, bytes }, i) => {
+    const end = choices(W) - 1,
+      picks = STEPS[k].spans[Math.max(end, STEPS[k].pick)];
+    [...STEPS[k].spans.slice(0, end), picks].forEach(({ text, bytes }, i) => {
       const mid = y + TITLE + (i + 0.5) * ROW,
-        pick = i === STEPS[k].pick;
+        pick = i === Math.min(end, STEPS[k].pick);
       g.box(x, mid - ROW / 2, w, ROW, { tone: pick ? "focus" : "plain", shade: picked });
       g.faded(k ? appear(since, 0) : 1, () => {
         g.code(text.replaceAll("\n", "\\n"), x + PAD, mid);

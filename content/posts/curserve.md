@@ -4,7 +4,7 @@ date: 2025-11-09T10:17:51-06:00
 tags: ["Systems & Performance"]
 hero: "/js/curserve.js"
 heroHeight: 276px
-heroPhoneHeight: 276px
+heroPhoneHeight: 240px
 ---
 
 For [Cal Hacks 2025](https://calhacks.io), a few friends and I built [Curserve](https://devpost.com/software/curserve), a fast and scalable server-side engine for agentic coding, which ended up placing for one of the sponsor prizes. We didn't go to Cal Hacks to try and win, but instead to have a good excuse to work on a potential research idea.

@@ -5,7 +5,7 @@ tags: ["Systems & Performance"]
 featured: true
 hero: "/js/diffusion-noise.js"
 heroHeight: 191px
-heroPhoneHeight: 330px
+heroPhoneHeight: 190px
 ---
 
 The typical language model is **autoregressive** (AR): it predicts one token at a time, left to right, each token conditioned on the ones before it. This bakes in two limitations: it spends one forward pass per token, so latency grows linearly with length regardless of how hard each token is to predict, and it cannot revise earlier tokens if later context makes them appear wrong.

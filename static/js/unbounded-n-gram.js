@@ -9,7 +9,7 @@ function race(canvas) {
   const GAP = 40,
     SPEED = 2.5,
     NUMBER_INK = 0.55;
-  const rowsIn = (W) => (W < 600 ? 9 : 18);
+  const rowsIn = (W) => (W < 600 ? 3 : 18);
   const textH = (W) => TITLE + rowsIn(W) * LINE;
 
   DATA.then(({ left, right, left_time, right_time }) => {
@@ -41,7 +41,7 @@ function race(canvas) {
           return shown;
         });
         const at = Math.max(0, typed.findLastIndex((n) => n > 0));
-        const top = clamp(at - rows + 4, 0, lines.length - rows);
+        const top = clamp(at - rows + Math.min(4, rows - 1), 0, lines.length - rows);
 
         g.title(name, x, y + 9);
         for (let i = 0; i < rows; i++) {

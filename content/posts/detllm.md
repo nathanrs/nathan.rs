@@ -5,7 +5,7 @@ tags: ["Systems & Performance"]
 featured: true
 hero: "/js/detllm.js"
 heroHeight: 278px
-heroPhoneHeight: 580px
+heroPhoneHeight: 240px
 ---
 
 A while back, Thinking Machines published [Defeating Nondeterminism in LLM Inference](https://thinkingmachines.ai/blog/defeating-nondeterminism-in-llm-inference/), which explained why greedy decoding isn't deterministic in production. In theory, at temperature 0 a model always picks its single most likely next token, so the same prompt gives the same answer every time. In practice, when they sent one prompt 1,000 times, they got 80 different answers.[^tm]

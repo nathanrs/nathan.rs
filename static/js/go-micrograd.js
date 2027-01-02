@@ -29,7 +29,7 @@ function graph(canvas) {
     NODE = NAME + 2 * NUMBER,
     HEAD = 20,
     ROW = 32,
-    LEVEL = CELL + 78,
+    LEVEL = CELL + 38,
     BESIDE = 30,
     R = 10;
   const narrow = (W) => W < 560;
@@ -47,7 +47,7 @@ function graph(canvas) {
         at[name + "op"] = { x: i * (NODE + gap) + NODE + gap / 2, y: HEAD + (i + 1) * ROW + CELL / 2 };
       }
     });
-    at.L = narrow(W) ? { x: W / 2 - NODE / 2, y: HEAD + 3 * LEVEL } : { x: W - 1 - NODE, y: HEAD + 3 * ROW };
+    at.L = narrow(W) ? { x: at.a.x, y: HEAD + 3 * LEVEL } : { x: W - 1 - NODE, y: HEAD + 3 * ROW };
     return at;
   }
   const heightOf = (W) => (narrow(W) ? HEAD + 3 * LEVEL + CELL + 2 : HEAD + 4 * ROW + CELL + 2);

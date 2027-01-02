@@ -15,11 +15,12 @@ function hero(canvas) {
 
   const COLS = 20,
     ROW = 22,
-    ROWS = 8,
     AXIS = 22,
     TEXT = 32,
-    PANEL = TITLE + COLS + ROWS * ROW + AXIS + TEXT,
-    GAP = 24;
+    GAP = 10;
+  const isNarrow = (W) => W < 600,
+    rowsIn = (W) => (isNarrow(W) ? 3 : 8),
+    tableH = (W) => TITLE + COLS + rowsIn(W) * ROW;
 
   let pointer = null,
     layout = [];
@@ -31,7 +32,7 @@ function hero(canvas) {
   const hovered = () => {
     for (const P of D && pointer ? layout : []) {
       const row = Math.floor((pointer.y - P.y) / ROW);
-      if (pointer.x >= P.x && pointer.x <= P.x + P.w && row >= 0 && row < ROWS) return { key: P.key, row };
+      if (pointer.x >= P.x && pointer.x <= P.x + P.w && row >= 0 && row < P.rows) return { key: P.key, row };
     }
     return null;
   };
@@ -40,12 +41,13 @@ function hero(canvas) {
   figure(
     canvas,
     {
-      height: (W) => (W < 600 ? 2 * PANEL + GAP : PANEL),
+      height: (W) => tableH(W) + (isNarrow(W) ? GAP + tableH(W) - COLS + AXIS : AXIS + TEXT),
       play: (LAST_STEP / STEPS_PER_SECOND) * 1000,
       paused: () => !D || hovered(),
     },
     (g, { W, H, t, dt }) => {
-      const narrow = W < 600;
+      const narrow = isNarrow(W),
+        ROWS = rowsIn(W);
       const pw = narrow ? W : (W - 44) / 2;
       const step = Math.min(LAST_STEP, Math.round((t / 1000) * STEPS_PER_SECOND));
       const glide = Math.min(1, dt / 90) || 1;
@@ -59,21 +61,29 @@ function hero(canvas) {
           barW = pw - nameW - driftW - 20,
           driftX = x + pw - driftW - 1,
           zeroX = snap(driftX + driftW / 2);
-        const rowsY = y + TITLE + COLS,
+        const headed = fp || !narrow,
+          scaled = !fp || !narrow;
+        const rowsY = y + TITLE + (headed ? COLS : 0),
           bottom = snap(rowsY + ROWS * ROW);
-        layout.push({ key, x, y: rowsY, w: pw });
+        layout.push({ key, x, y: rowsY, w: pw, rows: ROWS });
 
-        g.title(fp ? "fp16, nine runs" : "int8, nine runs", x, y + 9);
-        const headY = y + TITLE + COLS / 2 - 2;
-        g.note("next token", x, headY);
-        g.note("probability", barX, headY);
-        g.note("log-prob drift", zeroX, headY, "center");
+        const name = fp ? "fp16, nine runs" : "int8, nine runs",
+          nameY = y + (narrow ? 11 : 9);
+        g.title(name, x, nameY);
+        if (headed) {
+          const headY = y + TITLE + COLS / 2 - 2;
+          g.note("next token", x, headY);
+          g.note("probability", barX, headY);
+          g.note("log-prob drift", zeroX, headY, "center");
+        }
         g.line([[zeroX, rowsY], [zeroX, bottom]], { dashed: true });
         g.line([[snap(barX), rowsY], [snap(barX), bottom]]);
-        g.line([[driftX, bottom], [driftX + driftW, bottom]]);
-        for (const [sign, at, align] of [[-1, snap(driftX), "left"], [0, zeroX, "center"], [1, snap(driftX + driftW - 1), "right"]]) {
-          g.line([[at, bottom], [at, bottom + 4]]);
-          g.data(sign > 0 ? `+${DRIFT_RANGE_NATS}` : num(sign * DRIFT_RANGE_NATS), at, bottom + 13, align);
+        if (scaled) {
+          g.line([[driftX, bottom], [driftX + driftW, bottom]]);
+          for (const [sign, at, align] of [[-1, snap(driftX), "left"], [0, zeroX, "center"], [1, snap(driftX + driftW - 1), "right"]]) {
+            g.line([[at, bottom], [at, bottom + 4]]);
+            g.data(sign > 0 ? `+${DRIFT_RANGE_NATS}` : num(sign * DRIFT_RANGE_NATS), at, bottom + 13, align);
+          }
         }
         if (!D) return;
 
@@ -101,12 +111,14 @@ function hero(canvas) {
           }
         }
 
-        generatedText(g, D, src.toks, step, x, rowsY + ROWS * ROW + AXIS + TEXT / 2, pw);
+        const beside = g.width(name, "title") + 18;
+        if (narrow) generatedText(g, D, src.toks, step, x + beside, nameY, pw - beside);
+        else generatedText(g, D, src.toks, step, x, rowsY + ROWS * ROW + AXIS + TEXT / 2, pw);
       };
 
       layout = [];
       panel("fp", 0, 0);
-      panel("int", narrow ? 0 : pw + 44, narrow ? PANEL + GAP : 0);
+      panel("int", narrow ? 0 : pw + 44, narrow ? tableH(W) + GAP : 0);
       if (over) probabilities(g, D, over, step, pointer, W, H);
     },
   );

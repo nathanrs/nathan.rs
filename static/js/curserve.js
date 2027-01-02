@@ -21,18 +21,19 @@ function schedule(calls, oneWay) {
 
 function hero(canvas) {
   const LINE = 20,
-    CROSSING = 70,
     BETWEEN = 24,
     AXIS = 28,
     NAMES = 52,
     START = 0.5 * BEAT_MS,
     SLOWDOWN = 11;
-  const callsIn = (W) => (W < 560 ? 4 : 8);
-  const APART = TITLE + 2 * LINE + CROSSING,
-    TOGETHER = TITLE + LINE;
+  const narrow = (W) => W < 560,
+    callsIn = (W) => (narrow(W) ? 4 : 8),
+    crossing = (W) => (narrow(W) ? 34 : 70),
+    apart = (W) => TITLE + 2 * LINE + crossing(W);
+  const TOGETHER = TITLE + LINE;
   const total = (W) => schedule(callsIn(W), ONE_WAY_MS).at(-1).back;
 
-  figure(canvas, { height: () => APART + BETWEEN + TOGETHER + AXIS + KEY, play: START + total(canvas.clientWidth) * SLOWDOWN }, (g, { W, H, t }) => {
+  figure(canvas, { height: (W) => apart(W) + BETWEEN + TOGETHER + AXIS + KEY, play: START + total(canvas.clientWidth) * SLOWDOWN }, (g, { W, H, t }) => {
     const calls = callsIn(W),
       end = total(W),
       now = Math.max(0, t - START) / SLOWDOWN;
@@ -55,7 +56,7 @@ function hero(canvas) {
     };
 
     const server = TITLE,
-      laptop = server + LINE + CROSSING;
+      laptop = server + LINE + crossing(W);
     g.title("code on the laptop", 0, 9);
     row("server", server);
     row("laptop", laptop);
@@ -66,7 +67,7 @@ function hero(canvas) {
       search(call, laptop);
     }
 
-    const below = APART + BETWEEN;
+    const below = apart(W) + BETWEEN;
     g.title("code on the server", 0, below + 9);
     row("server", below + TITLE);
     for (const call of schedule(calls, 0)) {

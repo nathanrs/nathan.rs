@@ -5,7 +5,7 @@ tags: ["Language Models"]
 featured: true
 hero: "/js/gzipt-hero.js"
 heroHeight: 222px
-heroPhoneHeight: 464px
+heroPhoneHeight: 238px
 ---
 
 A while back I wrote about [language modeling without neural networks](/posts/unbounded-n-gram/), where I generated Shakespeare with an unbounded n-gram model: no weights, no training, just counting. Fortuitously, I came across the paper [Language Modeling is Compression](https://arxiv.org/abs/2309.10668), which mentioned the **compression–prediction equivalence**:

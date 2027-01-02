@@ -2,9 +2,6 @@
 <article class="markdown">
     <header class="post-masthead">
         <h1>{{ .Title }}</h1>
-        {{ with .Description }}
-        <p class="post-description">{{ . | plainify }}</p>
-        {{ end }}
         {{ if not .Date.IsZero }}
         <div class="post-byline">
             <span>Nathan Barry</span>

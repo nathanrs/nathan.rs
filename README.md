@@ -48,7 +48,6 @@ Common frontmatter fields include:
 title: "Post title"
 date: 2026-01-01
 tags: ["Language Models"]
-description: "Optional subtitle/description shown under the title."
 hero: "/js/example.js"
 heroHeight: 106px
 heroPhoneHeight: 180px
@@ -86,6 +85,8 @@ If nothing is wrong or masked, nothing is black.
 **Form.** Draw the thing itself: text is lines of words, an array is a row of cells, a pipeline is boxes and arrows, an amount is a bar. No panels, rounded corners, wavy lines or decoration.
 
 **Headers.** The header is the first thing a reader sees, so it has to be worth watching. It shows the post's main idea at full size: a whole paragraph being written, a whole matrix filling in, every file in the benchmark. A strip of eight cells belongs further down.
+
+**Headers on a phone.** A header is at most 240 px tall on a phone, so the post starts on the first screen. Stacking two desktop panels doubles the height. Show less in each: three lines of text instead of eleven, three workers instead of four, the first two sentences. Keep panels side by side when they fit.
 
 **Width and balance.** A header spans its canvas from edge to edge, which makes it wider than the text. Parts that sit side by side get the same width and the same height.
 

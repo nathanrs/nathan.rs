@@ -59,7 +59,7 @@ const noiseFor = (word, seed) => {
   return choices[Math.floor(hash(seed) * choices.length)];
 };
 
-const BLOCKS = 5,
+const BLOCKS = innerWidth < 640 ? 4 : 5,
   ROUNDS = 5,
   LAST = BLOCKS * ROUNDS;
 const blockOfLine = (lines, r) => Math.floor((r * BLOCKS) / lines.length);
@@ -94,12 +94,14 @@ function hero(canvas) {
   const narrow = (W) => W < 590,
     column = (W) => (narrow(W) ? W : (W - GAP) / 2),
     textW = (W) => column(W) - DRIFT_W - 14,
-    linesIn = (W) => flow(PASSAGE, textW(W), proseType(W).type),
+    passageIn = (W) => (narrow(W) ? PASSAGE.slice(0, PASSAGE.indexOf("once.") + 1) : PASSAGE),
+    linesIn = (W) => flow(passageIn(W), textW(W), proseType(W).type),
     panelH = (W) => TITLE + linesIn(W).length * proseType(W).line + 1;
 
   figure(canvas, { height: (W) => (narrow(W) ? 2 * panelH(W) + BETWEEN : panelH(W)), play: (LAST + 1.6) * ROUND_MS }, (g, { W, t }) => {
     const { line } = proseType(W),
       lines = linesIn(W),
+      passage = passageIn(W),
       settled = settleSteps(lines),
       step = Math.min(LAST + 1, Math.floor(t / ROUND_MS)),
       arrived = appear(t, step * ROUND_MS);
@@ -112,13 +114,13 @@ function hero(canvas) {
       const wordAt = (i, step) => (step >= settled[i] ? PASSAGE[i] : noisy(i, step, blockOfStep(settled[i]) * ROUNDS));
       const moved = (i, step) => step > 0 && wordAt(i, step) !== wordAt(i, step - 1);
       const drifts = (step) => {
-        const sources = PASSAGE.map((_, i) => i).filter((i) => moved(i, step));
+        const sources = passage.map((_, i) => i).filter((i) => moved(i, step));
         return lines.map((words) => words.reduce((sum, { i }) => sum + Math.max(0, ...sources.map((j) => near(i - j, 1.3))), 0) / words.length);
       };
 
       g.title(name, x, y + 9);
       g.note("KV drift", driftX, y + 9);
-      paragraph(g, PASSAGE, x, top, textW(W), proseType(W), (i) => ({ text: wordAt(i, step), fresh: moved(i, step) ? arrived : 0 }));
+      paragraph(g, passage, x, top, textW(W), proseType(W), (i) => ({ text: wordAt(i, step), fresh: moved(i, step) ? arrived : 0 }));
 
       const [before, now] = [drifts(step - 1), drifts(step)],
         risen = ease(seg(t, step * ROUND_MS, (step + 0.6) * ROUND_MS));

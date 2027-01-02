@@ -11,11 +11,11 @@ const WRONG =
   "Anarchism government }} | cite 19 thumb river crew &ndash; [[Der century under redirect [[London| was footage '' /h3 village population map &lt administered| }} was census [[Wikipedia {{Main /h3 1998 '' known cite of ] government map {{ township com its park 1998 &ndash; &amp; }} century ''' thumb|right| it [[Image: {{ was http 1998 &amp; '' 19 | [[1977]] thumb {{ {{Infobox|nm disambiguat".split(
     " ",
   );
-const FIRST_SENTENCE = TOKENS.findIndex((word) => word.endsWith(".")) + 1;
+const PHONE_WORDS = TOKENS.indexOf("radicals") + 1;
 
 function hero(canvas) {
   const GAP = 44,
-    BETWEEN = 18,
+    BETWEEN = 10,
     FILE_H = 22,
     DROP = 20,
     BIT = 3;
@@ -24,7 +24,7 @@ function hero(canvas) {
     DECODED = DECODES + 7 * BEAT_MS;
   const narrow = (W) => W < 600,
     column = (W) => (narrow(W) ? W : (W - GAP) / 2),
-    count = (W) => (narrow(W) ? FIRST_SENTENCE : TOKENS.length);
+    count = (W) => (narrow(W) ? PHONE_WORDS : TOKENS.length);
   const heightOf = (words, W, w) => textHeight(words.slice(0, count(W)), w, proseType(W)),
     fileY = (W) => TITLE + heightOf(TOKENS, W, W) + DROP,
     outputsY = (W) => fileY(W) + FILE_H + DROP,
